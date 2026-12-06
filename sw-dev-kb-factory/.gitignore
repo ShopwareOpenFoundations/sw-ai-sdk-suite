@@ -1,0 +1,23 @@
+node_modules/
+# Root-relative build/cache state only: without the leading slash these would also swallow
+# same-named paths deeper in the tree (test/fixtures/ingest/platform/.cache/** is a tracked
+# fixture corpus, not a cache).
+/ingest/platform/.cache/
+/dist-ingest/
+*.log
+/.sources/
+
+# per-machine Claude Code setup written by kb-factory-setup (absolute KB_* paths)
+/.claude/settings.local.json
+
+# staged output of scripts/pack.mjs
+/dist-pack/
+
+# Test fixtures are always tracked, whatever they are named.
+!test/fixtures/**
+
+# transient release hand-off file (scripts/pack.mjs --json)
+pack-result.json
+
+# staged publish tree (scripts/pack.mjs --stage-out)
+dist-stage/
