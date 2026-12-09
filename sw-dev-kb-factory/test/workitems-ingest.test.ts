@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { cacheDirs, ingestBatches, readPendingBatches, resolveBatchArg, selectPendingBatches, writeBatches } from "../ingest/shared/workitems.js";
 import type { WorkItem } from "../ingest/shared/types.js";
 
 function setup() {
-  const layerDir = mkdtempSync(resolve(tmpdir(), "wi-ingest-"));
+  const layerDir = realpathSync(mkdtempSync(resolve(tmpdir(), "wi-ingest-")));
   const wikiRoot = mkdtempSync(resolve(tmpdir(), "wi-wiki-"));
   const promptPath = resolve(layerDir, "prompt.md");
   writeFileSync(promptPath, "prompt");

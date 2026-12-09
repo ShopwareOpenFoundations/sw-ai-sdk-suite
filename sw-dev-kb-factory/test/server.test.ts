@@ -32,6 +32,22 @@ test("e2e: exactly four tools, descriptions carry parity + untrusted-content sta
   }
 });
 
+test("e2e: initialize carries instructions (<= 1,200 chars; first 512 hold layout + grep_docs -> read_doc rule)", async () => {
+  const s = await spawnServer({ WIKI_ROOT: fixtureRoot });
+  try {
+    const text = s.client.getInstructions();
+    assert.ok(text, "instructions present");
+    assert.ok(text.length <= 1200, `length ${text.length}`);
+    const head = text.slice(0, 512);
+    for (const part of ["platform/dev/<v>", "platform/func", "guidelines/<v>/", "project/"]) assert.ok(head.includes(part), part);
+    assert.match(head, /grep_docs mode `files`, then read_doc with `section`/);
+    assert.match(text, /platform\/synonyms\/index\.md/);
+    assert.match(text, /platform\/hubs\/index\.md/);
+  } finally {
+    await s.close();
+  }
+});
+
 test("e2e: contract round-trip over stdio (list / grep / read / status), defaults applied", async () => {
   const s = await spawnServer({ WIKI_ROOT: fixtureRoot });
   try {

@@ -8,7 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { lintTreeSafety, lintHubs, lintGuidelines, lintSynonyms, type LintReport } from "../ingest/platform/lint.js";
@@ -236,7 +236,7 @@ test("gate ⊆ lint: a synonyms batch accepted by validateSynonymsBatch, merged 
     const knownPaths = new Set(["platform/dev/6.7/a.md"]);
     const config = { sizeLimits: { synonymsMaxBytes: 262144, generatedFileMaxBytes: 1024 * 1024 } } as unknown as PlatformConfig;
     const outText = "topic-alias — alias-a, alias-b — platform/dev/6.7/a.md\n";
-    const stageDir = mkdtempSync(join(tmpdir(), "kb-gate-lint-synonyms-stage-"));
+    const stageDir = realpathSync(mkdtempSync(join(tmpdir(), "kb-gate-lint-synonyms-stage-")));
     const outputPath = resolve(stageDir, "batch-01.md");
     writeFileSync(outputPath, outText, "utf8");
     const item = { path: "synonyms-batch-01", outputPath } as unknown as WorkItem;

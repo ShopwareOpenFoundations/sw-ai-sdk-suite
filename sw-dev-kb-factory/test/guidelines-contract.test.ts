@@ -16,7 +16,7 @@
  */
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { loadPlatformConfig, wikiRootFrom } from "../ingest/shared/config.js";
@@ -307,7 +307,7 @@ test("guidelines-contract round-trip: a gate-accepted fixture's sections carry c
   const outDir = mkdtempSync(join(tmpdir(), "kb-guidelines-roundtrip-out-"));
   const outAbsPath = resolve(outDir, item.file);
   writeFileSync(outAbsPath, text);
-  const wikiTempRoot = mkdtempSync(join(tmpdir(), "kb-guidelines-roundtrip-wiki-"));
+  const wikiTempRoot = realpathSync(mkdtempSync(join(tmpdir(), "kb-guidelines-roundtrip-wiki-")));
   try {
     // gate-accepted first (round-trip precondition)
     const gate = validateGuidelineOutput(item, outAbsPath, config, WIKI_ROOT);

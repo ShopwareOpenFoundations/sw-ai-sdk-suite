@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-09
+
+### Added
+
+- The MCP server returns an `instructions` string at initialize (layout, locate-then-read rule, synonyms/hubs fallback). Additive; contract stays 1.
+
 ## [0.1.7] - 2026-10-21
 
 ### Changed
