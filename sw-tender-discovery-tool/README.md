@@ -6,7 +6,7 @@ Requires Node ≥ 20.15 (`zlib.crc32`, used when writing the response workbook).
 
 Published as `@execuro-sw-ecosystem/sw-tender-discovery-tool`. The skills that
 drive this tool run `npx -y @execuro-sw-ecosystem/sw-tender-discovery-tool@latest`;
-a pinned version, e.g. `npx -y @execuro-sw-ecosystem/sw-tender-discovery-tool@0.2.1
+a pinned version, e.g. `npx -y @execuro-sw-ecosystem/sw-tender-discovery-tool@0.2.2
 start --doc <path>`, is how a consumer reproduces one exact release. Every
 command below is shown as `sw-tender-discovery-tool <subcommand>` — that is
 the bin name and the exact suffix to append after the `npx …` prefix above.
@@ -193,4 +193,4 @@ Every write re-reads the file from disk, changes one line through `lib/edit.mjs`
 
 ## Agent channel
 
-The skill loop calls `GET /api/next` and spawns one subagent per batch file (`{id, kind, sentAt, session, analysis, source, slug, notes, chat, pending:{ticks, answers, proposals}, context, file}`). The subagent edits the analysis directly and reports through `bin/cli.mjs emit`; `done` triggers the repair pass (frontmatter, frozen cells, human ticks, page-proposed lines) and releases the lock. Presence flips (`agent` events, `--agent-timeout`) never abort a run; only `POST /api/run/abort`, an `abort` reply or Stop does.
+The skill loop calls `GET /api/next` and spawns one subagent per batch file (`{id, kind, sentAt, session, analysis, source, slug, notes, chat, pending:{ticks, answers, proposals}, context, file}`). The subagent edits the analysis directly and reports through `bin/cli.mjs emit`; `done` triggers the repair pass (frontmatter, frozen cells, human ticks, page-proposed lines) and releases the lock. Presence (`agent` events) is a poll or progress line within `--agent-timeout`; while a run is in flight the loop is waiting on its subagent and cannot poll, so presence then holds for 15 min of silence before the page reports the agent gone and offers Abort run. Presence flips never abort a run; only `POST /api/run/abort`, an `abort` reply or Stop does.
