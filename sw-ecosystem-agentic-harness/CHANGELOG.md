@@ -7,6 +7,108 @@ release.
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-09
+
+### Changed
+
+- Released from `master` after pull request #14 was merged. 0.1.17 was tagged on
+  the `feat/uninstall-scope` branch and its release commit never reached
+  `master`; 0.1.18 carries the same changes with the version files on `master`.
+
+## [0.1.17] - 2026-12-09
+
+### Changed
+
+- **`uninstall` removes the whole harness, not only what the lock records.** It
+  deletes, even if you edited them, the `sw-*` folders the install created
+  (whole; recorded in the lock's `created_dirs`), the files and config entries it
+  wrote into shared folders (a shared folder the install created goes only once
+  it is empty; `.agents`, `.claude`, `.codex`, `.cursor`, `.github` and `.vscode`
+  are never removed), the Specs Editor and Tender Discovery Tool skills, the tool state and temp files `specs/.editor/`,
+  `specs/.rfp/`, `var/verification-screenshots/` and `var/sw-ai-sdk/tender/`, and,
+  on a run without errors, the lock, the targets file and `sw-setup`'s note. After
+  an error the lock keeps only what failed. With no lock it removes nothing.
+  Kept and listed under `kept`: nothing at or under a symlink (a `sw-*` folder
+  holding one stays whole), files that were there before install (the lock's
+  `foreign`), and a config file that is no longer valid JSON or now uses JSONC.
+  Rule arrays the install created are removed again. It never touches `specs/`
+  documents, `docs/project-wiki/`, `tests/acceptance/`, plugin code and test
+  scaffolds, `.gitignore` lines or anything else under `var/`. The `--json` body
+  adds `purged`, `pruned_dirs` and `left_in_place`; the human output adds "Also
+  removed" and "Kept".
+- **BREAKING: `uninstall` no longer takes `--agent`; it removes the harness for every agent at once.**
+  The refusal message now reads "unknown option --agent: uninstall covers every agent; nothing was removed".
+- **`apply` never writes through a symlink.** A symlinked target or folder on its path is reported as a conflict and recorded as the user's; a symlinked `CLAUDE.md` sends Claude Code's block to `AGENTS.md`. Nothing at or under a symlink is removed or rewritten by `uninstall`; such paths, the lock included, are listed as kept.
+- **Locks from v0.1.16 or older have no `created_dirs`.** Removing such an install
+  can leave empty top-level folders (`.agents`, `.codex`, `.cursor`, `.vscode`) and
+  an empty `"deny": []` in `.claude/settings.json`; remove them by hand.
+- **Projects that ran `uninstall --agent` with an earlier version:** that run
+  reverted every agent's config entries and dropped the other agents' files
+  from the lock, so `uninstall --yes` cannot remove those files. To remove the
+  harness completely, delete by hand: the `sw-*` skill directories under
+  `.claude/skills/`, `.agents/skills/`, `.github/skills/` and `.cursor/skills/`;
+  the `sw-*` agent files (`.md`, `.toml` or `.agent.md`) under `.claude/agents/`,
+  `.codex/agents/`, `.github/agents/` and `.cursor/agents/`;
+  `.claude/hooks/sw-knowledge-routing.mjs`, `.codex/hooks/sw-knowledge-routing.mjs`
+  and `.cursor/rules/sw-shopware-knowledge.mdc`. A router block an older version wrote
+  through a symlinked `CLAUDE.md` is now kept as "symlink" on uninstall; remove
+  it by hand.
+
+### Fixed
+
+- **Counts match what ships.** `guide` and the README name 11 skills and
+  8 sub-agents (Codex and Copilot adapters included).
+- **A full uninstall leaves no `var/sw-ai-sdk/` of its own.**
+- **Chat runs of the design skills keep asking until the document is ready.**
+  Only editor mode had a rule for a run that ends below readiness, so in a chat
+  run, above all on Codex, `sw-design-requirements` and `sw-design-solution`
+  stopped at a report under 90% or 5/5 with no question for the user. Both
+  skills now read their reference files before the first question, ask the
+  questions of a round together (with a chat fallback on any host whose
+  question tool does not wait for the answer, such as Codex outside Plan mode), and keep closing gaps in the
+  same run until the document is ready, a question is waiting for the user, or
+  no step can close a gap. 90% or 5/5 now means nothing is left to ask: a PRD
+  is capped at 89% while a requirement was decided by the agent, and a spec
+  runs a *Choice audit* so an option the user should pick is asked instead of
+  settled by the architect; a choice about what users see is routed to the PRD
+  session. A run that ends with a `proposed` ADR recaps it
+  (title, topic, proposed decision, alternative, file) and can record an
+  explicit Accept given in chat. A ready document ends with the command to run
+  next.
+- **A spec for a new plugin no longer deadlocks `sw-implement-feature`.** The
+  skill required the plugin's PHPUnit files before the first AC, while the
+  spec's AC-1 was the step that created the plugin, and `sw-setup` only checks
+  plugin folders that already exist. `sw-design-solution` now writes a
+  *Plugin bootstrap* block in §3 (names, files, test setup, commands, expected
+  result), required for C-4. `sw-implement-feature` executes it before the
+  first AC and goes on in the same run; it stops and points to
+  `sw-design-solution`, not `sw-setup`, when the block is missing.
+- **A spec decision disproved by implementation is recorded, not lost.**
+  `sw-design-solution` accepted a mechanism found in `vendor/` as proof of its
+  effect; a permission decision passed review and failed at the first
+  authenticated request. A decision that depends on runtime context (ACL,
+  sales channel, cache, event order) is now covered by the tests of the ACs
+  that use it. When `sw-implement-feature` finds the spec wrong, it blocks
+  only the affected ACs, finishes the others, writes the finding into the
+  spec (decision marked unverified, §5 `[implementation]` row, C-3 `No`,
+  header status *In progress* with the confidence recomputed) and ends with
+  the `sw-design-solution` command, which treats the finding first, in chat
+  and in the Specs Editor.
+- **Browser tests run where the browsers are.** `sw-implement-feature` looked
+  for Chromium only in the Linux folder `~/.cache/ms-playwright`, so it sent
+  the user to `sw-setup` while Chromium was installed on the macOS host. It
+  now checks the host and the web container in the folders `sw-setup` lists,
+  uses the place that has Chromium and passes it to `sw-qa-engineer`, which
+  runs Playwright there. `sw-setup` checks both places too, without the
+  network.
+- **New plugins pass the package check from the start.** Two implemented
+  plugins failed `shopware-cli extension validate` with 28 errors each:
+  no license, author, icon, manufacturer or support links, and descriptions
+  shorter than 150 characters. One also allowed Shopware versions older than
+  the API it used. The *Plugin bootstrap* block of the spec now has a
+  *Package metadata* row and asks for descriptions of 150 to 185 characters
+  and a `shopware/core` lower bound checked against the APIs the spec uses.
+
 ## [0.1.16] - 2026-11-30
 
 ### Added
@@ -14,6 +116,24 @@ release.
 - **`sw-feature-status` skill.** One read-only table of every feature in
   `specs/`: the state of its PRD, tech spec and implementation, and the next
   command to run.
+### Fixed
+
+- **Verification no longer loops on "not fully verified" when runs overlap.**
+  `sw-verify-feature` runs its verifiers in parallel, and `sw-implement-feature`
+  runs the ACs of a group in parallel, all against one test database. Two runs
+  writing the same fixture rows deadlock, and InnoDB rolls back one run's whole
+  test transaction, so a random AC failed with `SAVEPOINT ... does not exist`. Every PHPUnit run, cache clear and `theme:compile` now goes
+  through `flock /tmp/sw-test-run.lock timeout 600` inside the web container (a
+  run stuck for 10 minutes is killed, so the lock is always released), a failure with
+  that message is re-run alone before it is scored, and `sw-implement-feature`
+  stops after a second verification run instead of looping.
+- **Editor runs below readiness now always raise new questions.** An answers-only
+  batch skipped the checks and raised no new question, so a PRD under 90% or a
+  spec under 5/5 was left with nothing to answer. Editor mode of
+  `sw-design-requirements` and `sw-design-solution` now closes each remaining
+  gap in the same run: it raises advised questions or runs the missing check,
+  even in a light batch, and ends below readiness only when neither is possible.
+### Added
 
 - **`sw-editor-batch` sub-agent.** A lean worker that runs exactly one Specs
   Editor batch: it invokes the design skill it is given, lets the skill post

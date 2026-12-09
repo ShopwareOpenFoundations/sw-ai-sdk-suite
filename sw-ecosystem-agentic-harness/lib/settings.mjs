@@ -10,7 +10,7 @@
 import { dirname } from 'node:path';
 import { LOCK_DIR, lockDir } from './content.mjs';
 import {
-  abs, ensureDir, exists, readTextMaybe, removeDirIfEmpty, removeFile, writeAtomic,
+  abs, ensureDir, exists, readTextMaybe, removePath, writeAtomic,
 } from './fsx.mjs';
 import { AGENTS } from './hosts.mjs';
 
@@ -47,11 +47,9 @@ export function write(root, agents, source) {
 }
 
 function dropLegacy(root, target) {
-  const legacy = legacyPath(root);
-  if (legacy !== target && exists(legacy)) {
-    removeFile(legacy);
-    removeDirIfEmpty(dirname(legacy));
-  }
+  if (legacyPath(root) === target) return;
+  removePath(root, `${LOCK_DIR}/${NAME}`);
+  removePath(root, LOCK_DIR, 'empty-dir');
 }
 
 /** Move a settings file left at the old path to the current one. */
@@ -71,7 +69,7 @@ export function prune(root, removed) {
     return;
   }
   const target = abs(root, settingsFile(root));
-  removeFile(target);
-  removeDirIfEmpty(dirname(target));
+  removePath(root, settingsFile(root));
+  removePath(root, lockDir(root), 'empty-dir');
   dropLegacy(root, target);
 }

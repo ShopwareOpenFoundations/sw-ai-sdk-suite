@@ -28,34 +28,39 @@ Implement one feature from its technical spec, under TDD, then hand off to full 
 | --- | --- |
 | any AC | `vendor/shopware/core`, plus `vendor/bin/phpunit` for a PHPUnit AC |
 | an e2e AC | `tests/acceptance/package.json`, `tests/acceptance/playwright.config.ts`, and `tests/acceptance/.env` defining `APP_URL`, `SHOPWARE_ADMIN_USERNAME`, `SHOPWARE_ADMIN_PASSWORD` |
-| an e2e AC | Playwright browsers — the cache directory (`~/.cache/ms-playwright`, or the project-local browsers path). Never `npx playwright install --dry-run`: it reaches the network |
-| a PHPUnit or Jest AC | in the target plugin: `phpunit.xml.dist`, `tests/TestBootstrap.php`, and `jest.admin.config.js` / `jest.storefront.config.js` only for the surface that AC touches |
+| an e2e AC | Chromium for Playwright on the host and in the web container, in the folders of the `sw-setup` skill's `reference/rows.md`, section *7. Playwright browsers*. Use the place that has it and reaches the shop (on the host, `APP_URL` set to the published port for that command only), and name it in the report. Stop only when neither has it. Never `npx playwright install --dry-run`: it reaches the network |
+| a PHPUnit or Jest AC, **and the target plugin already exists** | in the target plugin: `phpunit.xml.dist`, `tests/TestBootstrap.php`, and `jest.admin.config.js` / `jest.storefront.config.js` only for the surface that AC touches |
 
-An API-only feature never probes Playwright. Anything missing → stop, tell the user to run `/sw-setup` — it is the one place the environment is fixed, and this skill neither invokes nor repairs it. Never mark an AC `partly` for a missing environment.
+**The target plugin does not exist yet, or is new and incomplete:** this is not a missing environment. After the other probes pass, create the skeleton per `reference/plugin-bootstrap.md`, then go on with the first AC in the same run.
+
+An API-only feature never probes Playwright. Anything else missing → stop, tell the user to run `/sw-setup`: it is the one place the environment is fixed, and this skill neither invokes nor repairs it. Never mark an AC `partly` for a missing environment.
 
 **Shopware version — detect once, before spawning anything, never assume** (the first path is also the vendor/ probe above, so read it once): `vendor/shopware/core/composer.json` `version` → `composer.lock` → `composer.json` constraint ("unconfirmed"); PHP from the project runtime (`compose.yaml`, `.ddev/config.yaml`, `Dockerfile`), not the host. State it with evidence in every Agent-tool brief below — implementer spawns, architect escalation, QA e2e runs — so no sub-agent has to re-derive it; a version with no evidence must still be passed on as unconfirmed (e.g. constraint-only), never treated as certain. Unknown → ask the user.
 
 
-Then work through the three reference files in this skill's directory, in order:
+Then work through the reference files in this skill's directory, in order:
 
 | File | When | What it decides |
 | --- | --- | --- |
-| `reference/build-order.md` | before spawning anything | the spec's §3 Parallel groups, the fallback for specs without dependency data, the proven-approach guard, and when to stop a group |
-| `reference/delegation.md` | once the build order is known | which agent owns each AC, what every brief must contain, the KB docs rule, and the architect escalation path |
+| `reference/plugin-bootstrap.md` | only when the spec's plugin is new and missing or incomplete | the skeleton to create, how to prove it, and when to stop instead |
+| `reference/build-order.md` | before spawning any AC | the spec's §3 Parallel groups, the fallback for specs without dependency data, the proven-approach guard, and when to stop a group |
+| `reference/delegation.md` | once the build order is known | which agent owns each AC, what every brief must contain, the KB docs rule, the architect escalation path, and what to do when the spec is wrong |
 | `reference/ac-loop.md` | once per acceptance criterion | steps 1-5 — test first, implement, conform, confirm (including running that AC's e2e now), scope check — plus the rules on multi-interface ACs, deviating from the spec, and migrations |
 
 You orchestrate; you do not write feature code yourself.
 
 ## Completion check
 
-Once every AC in the spec has been implemented:
+Once every AC in the spec has been implemented (when an AC is blocked because the spec is wrong, skip this check and `sw-verify-feature`, and follow *When the spec is wrong* in `reference/delegation.md`):
 
 1. Verify that every AC has relevant code and a passing test — unit/integration and, where applicable, its e2e scenario already run per-AC in step 4 above — walk the spec's AC list explicitly, do not assume.
 2. If any test is not passing, fix the implementation and re-check. Do not report completion with known failing tests.
 3. Once all relevant tests pass, run the **`sw-verify-feature`** skill against the same spec path, as the final step of this flow — since every AC's tests (including e2e) already ran during implementation, this is a full-feature audit and cross-check, not the first execution of any test, and it still produces the authoritative pass/not pass/partly report per AC.
 
-**Status tags.** After an AC's own tests pass, you may mark it in the spec by inserting `[done]` (or `[partly]` when only part of the plan landed) directly after its bold id — `- **AC-2** [done] (FR-3)` — and the same on the matching `- **FR-n**` / `- **AC-n**` line of the PRD. Edit that line only; touch nothing else in either document. The Specs Editor and `sw-verify-feature` read and preserve these tags.
+**Status tags.** After an AC's own tests pass, you may mark it in the spec by inserting `[done]` (or `[partly]` when only part of the plan landed) directly after its bold id — `- **AC-2** [done] (FR-3)` — and the same on the matching `- **FR-n**` / `- **AC-n**` line of the PRD. Edit that line only; touch nothing else in either document. The one exception is the spec finding written per *When the spec is wrong* in `reference/delegation.md`. The Specs Editor and `sw-verify-feature` read and preserve these tags.
+
+**No verification loop.** If the report is not fully verified, fix only what it names as a real defect, then run `sw-verify-feature` once more. A test that fails there but passes when re-run alone under the test-run lock is interference, not a defect: change no code for it. After the second run, stop and report whatever it says, with the open items; never start a third run on your own.
 
 ## Report
 
-After `sw-verify-feature` completes, relay its report to the user. Do not produce a second, separate summary — `sw-verify-feature`'s report is the source of truth for completion status.
+After `sw-verify-feature` completes, relay its report to the user. Do not produce a second, separate summary — `sw-verify-feature`'s report is the source of truth for completion status. A run that ends with blocked ACs reports per *When the spec is wrong* instead.

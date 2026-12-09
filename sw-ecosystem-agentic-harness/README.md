@@ -23,8 +23,8 @@ vehicle on any host.
 | --- | --- | --- |
 | Skills | `skills/` | 11 `sw-*` skills: `sw-setup`, `sw-discover-tender`, `sw-design-requirements`, `sw-design-solution`, `sw-implement-feature`, `sw-document-feature`, `sw-feature-status`, `sw-verify-feature` and its three verifiers (`-ac-tests`, `-architecture`, `-code-quality`) |
 | Sub-agents | `agents/` | `sw-storefront-developer`, `sw-php-backend-developer`, `sw-admin-frontend-developer`, `sw-qa-engineer`, `sw-shopware-architect`, `sw-product-manager`, `sw-tender-editor`, `sw-editor-batch` |
-| Codex adapters | `adapters/codex/` | The seven agents as Codex TOML roles — Codex plugins cannot ship sub-agents, so the installer writes these into `.codex/agents/` |
-| Copilot adapters | `adapters/copilot/` | The same seven as `.agent.md`, with Claude tool names mapped to Copilot's |
+| Codex adapters | `adapters/codex/` | The eight agents as Codex TOML roles — Codex plugins cannot ship sub-agents, so the installer writes these into `.codex/agents/` |
+| Copilot adapters | `adapters/copilot/` | The same eight as `.agent.md`, with Claude tool names mapped to Copilot's |
 | Project files | `project/` | What the installer writes into your repository besides skills and agents: the router, the hook, the Cursor rule, permission rules and MCP servers — see `project/README.md` |
 | Installer | `bin/`, `lib/` | The `sw-ecosystem-agentic-harness` CLI |
 
@@ -44,11 +44,10 @@ identity, not an npm package name — and can be run standalone in any stdio MCP
 client without this harness.
 
 The two editors are **optional add-ons**, and each ships its own skill inside
-its package rather than here. They are not this CLI's business at all: it
-neither detects nor installs them. `sw-setup` owns their whole lifecycle —
-it offers them, and installs, updates and removes each one with that
-package's own `install-skill`/`uninstall-skill --target <skills dir>`. A
-project that declines is fully set up without them, and `--editor` on
+its package rather than here. The CLI never installs them; its
+`uninstall` deletes their skills. `sw-setup` owns their install and update — it
+offers them, and installs and updates each one with that package's own
+`install-skill --target <skills dir>`. A project that declines is fully set up without them, and `--editor` on
 `sw-design-requirements`, `sw-design-solution` or `sw-discover-tender` then
 stops with one line saying so.
 
@@ -61,7 +60,7 @@ stops with one line saying so.
 | `status` | read-only; the target agents, what is installed, what drifted, and each agent's `skills_dir` |
 | `plan` | the exact changes, written as a diff; writes nothing |
 | `apply --yes` | performs them |
-| `uninstall --yes` | removes what the lock file records |
+| `uninstall --yes` | removes the harness, its tool state and temp files; lists what stays (see Uninstall) |
 | `guide` | the install protocol, the single source of truth |
 
 Flags: `--agent claude-code|codex|copilot|cursor` (repeatable), `--scope
@@ -83,8 +82,7 @@ a target. `agents --agent <a>` (repeatable) anchors exactly those agents and
 writes nothing else; the first `install` with `--agent` or the picker anchors
 its choice too. Once anchored, `status` judges only those agents (the others
 report `not-targeted`) and `apply --yes` runs without `--agent`. `uninstall`
-keeps covering every agent by default and prunes what it removes from the
-targets.
+always covers every agent and prunes what it removes from the targets.
 
 ### Output
 
@@ -161,7 +159,9 @@ The text is `project/entry/router.md`.
 | Cursor | root `AGENTS.md`; else its own `.cursor/rules/sw-shopware-knowledge.mdc` with `alwaysApply: true` |
 
 - An `AGENTS.md`-only project never gets a `CLAUDE.md`.
-- `CLAUDE.local.md` and `AGENTS.override.md` are never written.
+- `CLAUDE.local.md` and `AGENTS.override.md` are never written. A symlinked
+  `CLAUDE.md` (for example to `AGENTS.md`) is left untouched; the block goes to
+  `AGENTS.md`.
 - The target is resolved again on every `status`, `plan` and `apply`. Add a
   `CLAUDE.md` later and Claude Code's block moves to it; the block left behind
   is removed.
@@ -216,14 +216,29 @@ no declined rule is forgotten.
 - **It writes atomically.** Every file is written to a temporary file and
   renamed, so an interrupted run cannot truncate your settings.
 
-Undo everything with:
+### Uninstall
 
 ```bash
 npx -y @execuro-sw-ecosystem/sw-ecosystem-agentic-harness@latest uninstall --yes
 ```
 
-It removes exactly what the lock file at `var/sw-ai-sdk/harness.lock.json` records,
-keeps anything you hand-edited, and tells you what it kept.
+It needs the lock at `var/sw-ai-sdk/harness.lock.json`; without one it removes
+nothing. It removes the harness for every agent at once, even what you edited:
+the `sw-*` folders the install created (whole, whatever you added inside), the
+files and config entries it wrote into shared folders (a shared folder the
+install created goes only once empty; `.agents`, `.claude`, `.codex`,
+`.cursor`, `.github` and `.vscode` are never removed), the Specs Editor
+and Tender Discovery Tool skills, the tool state and temp files
+(`specs/.editor/`, `specs/.rfp/`, `var/verification-screenshots/`,
+`var/sw-ai-sdk/tender/`) and, on a run without errors, the lock, the targets
+file and `sw-setup`'s note. After an error the lock keeps only what failed, so a
+re-run resumes.
+
+Kept and listed under `kept` (in `--json`; grouped by reason in the summary):
+nothing at or under a symlink is removed or rewritten, a `sw-*` folder holding
+a symlink stays whole, a file that was there before install stays, and so does
+a config file that is no longer valid JSON or now uses JSONC. What it never
+touches, and what it lists as `left_in_place`, is in `guide` (step 6).
 
 ### From a skill
 
@@ -245,12 +260,11 @@ Three things update on different schedules.
 | --- | --- |
 | This package — skills, sub-agents, permission rules, MCP registrations | `npx -y @execuro-sw-ecosystem/sw-ecosystem-agentic-harness@latest install` |
 | The MCP servers (`ShopwareDevKnowledgeBase`, `playwright`) | By themselves. They are registered as `@latest`, so your agent fetches the newest build the next time it starts one. Nothing to run. |
-| Specs Editor, Tender Discovery Tool | `sw-setup` does, by re-running each package's own `install-skill` at `@latest` — see below. |
+| Specs Editor, Tender Discovery Tool | `sw-setup` does, by re-running each package's own `install-skill` at `@latest`; a changed copy needs `--force` — see below. |
 
 ### The optional editors
 
-They are installed, updated and removed by the `sw-setup` skill, not by this
-CLI, and there is no version to match against this package:
+They are installed and updated by the `sw-setup` skill, and there is no version to match against this package:
 
 ```bash
 npx -y @execuro-sw-ecosystem/sw-specs-editor@latest install-skill --target <skills dir>
@@ -265,10 +279,9 @@ npx -y @execuro-sw-ecosystem/sw-tender-discovery-tool@latest install-skill --tar
   on `sw-discover-tender`.
 
 `<skills dir>` is the `skills_dir` this CLI reports for that agent in
-`status --json`. Re-running the same line is the update — `@latest` plus the
-editor's own "already current" path makes it idempotent — and
-`uninstall-skill` with the same `--target` removes it. Nothing needs to be
-re-run here afterwards.
+`status --json`. Re-running the same line is idempotent: a current copy
+prints `already up to date`. An older copy prints `a different copy is already
+installed`; replace it with `--force`.
 
 Re-running `install` is safe at any time: it rewrites only what it owns,
 leaves anything you hand-edited alone (reported as drift), and records the new

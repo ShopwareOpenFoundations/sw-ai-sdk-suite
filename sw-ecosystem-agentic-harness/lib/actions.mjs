@@ -11,7 +11,7 @@
 
 import { dirname } from 'node:path';
 import {
-  abs, ensureDir, readMaybe, readTextMaybe, removeDirIfEmpty, removeFile, rel, sha256, writeAtomic,
+  abs, ensureDir, exists, linkedPath, readMaybe, readTextMaybe, removePath, rel, sha256, writeAtomic,
 } from './fsx.mjs';
 import {
   canonical, deletePointer, fenceInner, findFence, getPointer, mergeArrayUnique, normalizeEol,
@@ -23,6 +23,12 @@ import { readFileSync } from 'node:fs';
 
 /** Preview one action against the filesystem. Reads only. */
 export function preview(action, ctx) {
+  // A symlink the user made, or one on the way to the target, is theirs: nothing is read through it or written to it.
+  if (action.kind !== 'manual' && linkedPath(ctx.root, action.target)) {
+    return { ...action, prior: null, state: 'conflict', foreign: 'symlink',
+      reason: 'symlink — yours, not touched',
+      remedy: `replace the symlink at ${action.target} with a real file or folder, then re-run apply` };
+  }
   switch (action.kind) {
     case 'file-copy': return previewFile(action, ctx);
     case 'json-merge': return previewJson(action, ctx);
@@ -59,7 +65,7 @@ function previewBytes(action, ctx, bytes) {
       detail: locked ? 'up to date' : 'already identical to the shipped file — adopted' };
   }
   if (!locked) {
-    return { ...base, prior: priorHash, state: 'conflict',
+    return { ...base, prior: priorHash, state: 'conflict', foreign: 'existed',
       reason: 'a different file already exists here and was not installed by this CLI',
       remedy: `move or delete ${action.target}, then re-run apply` };
   }
@@ -162,7 +168,8 @@ function previewArray(action, doc, ctx) {
   );
   const base = {
     ...action, doc: next, values,
-    created_containers: got.found ? (recorded?.created_containers ?? []) : createdContainers,
+    // An array we create inside an existing object is ours to delete again.
+    created_containers: got.found ? (recorded?.created_containers ?? []) : [...createdContainers, action.pointer],
     added: merged.added, kept: existing, skipped,
     hash: sha256(canonical(merged.added)),
     // Values the user deleted after we added them, for the caller to record.
@@ -240,14 +247,15 @@ export function isWritableState(state) {
 /** Perform a previewed action. Returns the lock entry it produced. */
 export function execute(action, ctx) {
   const target = abs(ctx.root, action.target);
+  // Every folder this write creates; uninstall removes a `sw-*` one whole and any other only once empty.
+  const created_dirs = action.kind === 'manual' ? [] : ancestorDirs(ctx.root, action.target).filter((d) => !exists(abs(ctx.root, d)));
   switch (action.kind) {
     case 'file-copy': {
       const shipped = readFileSync(`${PKG_ROOT}/${action.source}`);
       ensureDir(dirname(target));
       writeAtomic(target, shipped);
-      const dirs = ancestorDirs(ctx.root, action.target);
       return { kind: 'file-copy', host: action.host, target: action.target, source: action.source,
-        hash: action.hash, bytes: action.bytes, created_file: action.created_file !== false, dirs };
+        hash: action.hash, bytes: action.bytes, created_file: action.created_file !== false, created_dirs };
     }
     case 'json-merge': {
       // Recompute from what is on disk right now rather than writing the
@@ -278,7 +286,7 @@ export function execute(action, ctx) {
         op: action.op, hash: action.hash, values: action.values,
         created_containers: (action.created_containers ?? []).length
           ? action.created_containers : createdContainers,
-        created_file: action.created_file === true };
+        created_file: action.created_file === true, created_dirs };
     }
     case 'toml-fence':
     case 'text-fence': {
@@ -289,7 +297,7 @@ export function execute(action, ctx) {
         { version: ctx.version }, action.syntax);
       writeAtomic(target, next, { eol: found?.eol ?? '\n', bom: found?.bom });
       return { kind: action.kind, host: action.host, target: action.target, block: action.block,
-        syntax: action.syntax, hash: action.hash, created_file: action.created_file === true };
+        syntax: action.syntax, hash: action.hash, created_file: action.created_file === true, created_dirs };
     }
     case 'manual':
       return { kind: 'manual', host: action.host, target: action.target,
@@ -312,27 +320,26 @@ function ancestorDirs(root, targetRel) {
  * Undo one lock entry. Total on the lock — uninstall never needs the original
  * Action, which is what lets it work against an install from an older run.
  *
- * Anything hand-edited is kept and reported, never overwritten.
+ * What we wrote is removed whatever its content now is. Kept: nothing at or
+ * under a symlink, a file that existed before install, and a config file a
+ * rewrite would damage (invalid JSON, JSONC).
  */
 export function revert(entry, ctx) {
   const target = abs(ctx.root, entry.target);
+  if (linkedPath(ctx.root, entry.target)) return { state: 'kept', target: entry.target, reason: 'symlink — yours, not touched' };
   switch (entry.kind) {
     case 'file-copy': {
-      const current = readMaybe(target);
-      if (current === null) return { state: 'missing', target: entry.target, reason: 'already gone' };
-      if (sha256(current) !== entry.hash) {
-        return { state: 'kept', target: entry.target, reason: 'edited after install (hash mismatch)' };
-      }
-      if (!entry.created_file) return { state: 'kept', target: entry.target, reason: 'the file existed before install' };
-      removeFile(target);
+      if (readMaybe(target) === null) return { state: 'missing', target: entry.target, reason: 'already gone' };
+      if (!entry.created_file) return { state: 'kept', target: entry.target, reason: 'existed before install — yours' };
+      removePath(ctx.root, entry.target);
       return { state: 'removed', target: entry.target };
     }
     case 'json-merge': {
       const found = readTextMaybe(target);
       if (found === null) return { state: 'missing', target: entry.target, reason: 'already gone' };
       const parsed = parseJsonLoose(found.text);
-      if (!parsed.valid) return { state: 'kept', target: entry.target, reason: 'the file is no longer valid JSON' };
-      if (parsed.hasComments) return { state: 'kept', target: entry.target, reason: 'the file now uses JSONC; a rewrite would destroy comments' };
+      if (!parsed.valid) return { state: 'kept', target: entry.target, reason: 'could not rewrite — the file is no longer valid JSON' };
+      if (parsed.hasComments) return { state: 'kept', target: entry.target, reason: 'could not rewrite — the file now uses JSONC, and a rewrite would destroy comments' };
       const doc = parsed.value ?? {};
 
       if (entry.op === 'array-union') {
@@ -343,18 +350,15 @@ export function revert(entry, ctx) {
         if (arr.length === 0 && (entry.created_containers ?? []).length) {
           doc2 = deletePointer(doc2, entry.pointer, entry.created_containers);
         }
-        if (isEmptyDoc(doc2) && entry.created_file) { removeFile(target); return { state: 'removed', target: entry.target }; }
+        if (isEmptyDoc(doc2) && entry.created_file) { removePath(ctx.root, entry.target); return { state: 'removed', target: entry.target }; }
         writeAtomic(target, serializeJson(doc2, found), { eol: found.eol, bom: found.bom });
         return { state: 'reverted', target: entry.target, removed };
       }
 
       const got = getPointer(doc, entry.pointer);
       if (!got.found) return { state: 'missing', target: entry.target, reason: 'our entry is already gone' };
-      if (sha256(canonical(got.value)) !== entry.hash) {
-        return { state: 'kept', target: entry.target, reason: 'changed after install' };
-      }
       const doc2 = deletePointer(doc, entry.pointer, entry.created_containers ?? []);
-      if (isEmptyDoc(doc2) && entry.created_file) { removeFile(target); return { state: 'removed', target: entry.target }; }
+      if (isEmptyDoc(doc2) && entry.created_file) { removePath(ctx.root, entry.target); return { state: 'removed', target: entry.target }; }
       writeAtomic(target, serializeJson(doc2, found), { eol: found.eol, bom: found.bom });
       return { state: 'reverted', target: entry.target };
     }
@@ -362,13 +366,9 @@ export function revert(entry, ctx) {
     case 'text-fence': {
       const found = readTextMaybe(target);
       if (found === null) return { state: 'missing', target: entry.target, reason: 'already gone' };
-      const fence = findFence(found.text, entry.block);
-      if (!fence) return { state: 'missing', target: entry.target, reason: 'our block is already gone' };
-      if (sha256(normalizeEol(fence.inner)) !== entry.hash) {
-        return { state: 'kept', target: entry.target, reason: 'content inside the managed fence was hand-edited' };
-      }
+      if (!findFence(found.text, entry.block)) return { state: 'missing', target: entry.target, reason: 'our block is already gone' };
       const { next } = removeFence(found.text, entry.block);
-      if (next.trim() === '' && entry.created_file) { removeFile(target); return { state: 'removed', target: entry.target }; }
+      if (next.trim() === '' && entry.created_file) { removePath(ctx.root, entry.target); return { state: 'removed', target: entry.target }; }
       writeAtomic(target, next, { eol: found.eol, bom: found.bom });
       return { state: 'reverted', target: entry.target };
     }
@@ -389,7 +389,7 @@ export function pruneDirs(dirs, ctx) {
     // not ours — leaving it empty is tidier than deleting something they made.
     if (!dir.includes('/')) continue;
     try {
-      if (removeDirIfEmpty(abs(ctx.root, dir))) removed.push(dir);
+      if (removePath(ctx.root, dir, 'empty-dir') === 'removed') removed.push(dir);
     } catch {
       // A directory we cannot tidy is cosmetic, never a reason to fail an
       // uninstall that has already removed the files.

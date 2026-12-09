@@ -37,6 +37,7 @@ both; this skill writes nothing.
 
 - **Agent entry files**
   - `[x]` when every `entry_files[]` row has `change: unchanged`: `- [x] Agent entry files — installed (<targets>)`, e.g. `installed (AGENTS.md)`.
+  - `- [ ] Agent entry files — yours, not touched (<targets>)` for `conflict`; print its `remedy`; `apply` does not change it.
   - `[ ]` otherwise: `- [ ] Agent entry files — not installed (<targets>)` for `create`/`append`; `- [ ] Agent entry files — outdated (<targets>)` for `update`/`remove`/`drift`.
 - **Research sub-agent routing**
   - `[x]` when every `hooks[]` row has `state: unchanged`: `- [x] Research sub-agent routing — installed (<agents>)`, e.g. `installed (claude-code, codex)`.
@@ -101,9 +102,9 @@ any more. The CLI removes it on `apply`.
 
 The Specs Editor and the Tender Discovery Tool are **optional add-ons** in
 their own npm packages. Each ships its own skill and installs it itself. The
-installer CLI has nothing to do with them: it does not detect them, does not
-report them, and never fetches them — this skill owns their whole lifecycle,
-and this row is the only place that lifecycle lives.
+installer CLI never installs or fetches them, and its `uninstall` deletes their
+skills — this skill owns their install and update, and this row is the only
+place that lives.
 
 So this row never blocks readiness, and it never probes. It asks.
 
@@ -150,25 +151,8 @@ So this row never blocks readiness, and it never probes. It asks.
   and for Cursor it is deliberately Claude's tree when one exists. Needs the
   Node row ticked. Report each command's own output; a failure is that
   editor's failure, never an unticked environment.
-- **Updating:** re-run exactly the same `install-skill` line. `@latest`
-  fetches the newest package and the editor's own installer recognises a copy
-  that is already current and says so, so re-running is idempotent and is the
-  one command that updates an editor. There is nothing else to run and nothing
-  to un-install first.
-- **Removal:** the same shape with `uninstall-skill`:
-
-  ```
-  npx -y @execuro-sw-ecosystem/sw-specs-editor@latest uninstall-skill --target <skills_dir>
-  ```
-
-  `uninstall-skill` is newer than `install-skill`. An editor package that
-  predates it answers with "unknown command", "unknown subcommand" or a usage
-  dump, and `npx` may exit non-zero. That is not a failure of this row and not
-  a reason to delete anything by hand: report it in one line — "this version
-  of the Specs Editor cannot remove its own skill; update it with `npx -y
-  @execuro-sw-ecosystem/sw-specs-editor@latest install-skill --target
-  <skills_dir>` and re-run the removal" — and carry on with the other agents
-  and the other editor.
+- **Updating:** re-run the same `install-skill` line. A copy that is already current prints `already up to date`. A different, older copy prints `a different copy is already installed`: show the diff, and only with the user's consent re-run that line with `--force`.
+- **Removal:** the installer's `uninstall` deletes both editor skills.
 - **On no:** write the decline to `sw-setup-editors.json` in the directory
   `targets.settings_file` names (create the file, and that directory, if absent; it is
   never tracked) and do not
@@ -234,10 +218,11 @@ So this row never blocks readiness, and it never probes. It asks.
 
 ## 7. Playwright browsers
 
-- **Check:** `npx playwright install --dry-run` output (or
-  `~/.cache/ms-playwright`/the project-local browsers path) shows Chromium
-  installed for the Playwright version in `tests/acceptance/package.json`.
-- **Ticked:** Chromium present.
+- **Check:** Chromium for the Playwright version in
+  `tests/acceptance/package.json`, on the host and in the web container, in
+  `$PLAYWRIGHT_BROWSERS_PATH`, `~/Library/Caches/ms-playwright` (macOS) or
+  `~/.cache/ms-playwright` (Linux).
+- **Ticked:** Chromium present in at least one of the two. Say which.
 - **Fix:** `npx playwright install --with-deps chromium` run inside
   `tests/acceptance` (guideline §3.7). Needs the Acceptance-test project row
   ticked (the `@playwright/test` version comes from there).
@@ -325,8 +310,8 @@ This row covers **the harness package only**. The KB MCP is excluded — it is
 registered as `@latest` and re-resolves on every host launch, so there is
 nothing to update (see row 5). The two visual editors are excluded too: they
 are no longer version-matched against a harness pin, they are invoked as
-`@latest` everywhere, and row 3's `install-skill` line both installs and
-updates them. Never report an editor version here.
+`@latest` everywhere, and row 3 installs and updates them. Never report an
+editor version here.
 
 This row never blocks readiness. It folds into step 3's single question.
 
@@ -348,6 +333,5 @@ This row never blocks readiness. It folds into step 3's single question.
   That command reuses the anchored target agents and rewrites the installed
   `sw-setup` skill itself, so the newer
   skill takes effect on the next run — which step 3 already causes by re-running
-  step 1. For the editors, see row 3: re-running their `install-skill` line is
-  their update.
+  step 1. For the editors, see row 3, "Updating".
 - **Blocks:** nothing. Out of date is not broken.

@@ -219,14 +219,26 @@ test('uninstall with no recorded install is one line', () => {
   assert.match(text, /Nothing to remove/);
 });
 
-test('uninstall reports what it kept because the user edited it', () => {
+test('uninstall reports what it kept', () => {
   const text = render({
     ok: true, command: 'uninstall', next_step: 'Restart.',
     summary: { removed: 270, reverted: 4, kept: 1, missing: 0, failed: 0 },
-    kept: [{ target: '.claude/agents/sw-qa-engineer.md', state: 'kept' }], missing: [], errors: [],
+    kept: [{ target: '.claude/agents/sw-qa-engineer.md', state: 'kept', reason: 'existed before install — yours' }], missing: [], errors: [],
   });
   assert.match(text, /270 files removed/);
   assert.match(text, /\.claude\/agents\/sw-qa-engineer\.md/);
+});
+
+test('uninstall with nothing removed still renders left_in_place', () => {
+  const text = render({
+    ok: true, command: 'uninstall', next_step: 'Restart.',
+    summary: { removed: 0, reverted: 0, kept: 0, missing: 0, failed: 0 },
+    kept: [], left_in_place: [{ kind: 'project-wiki', path: 'docs/project-wiki/' }], missing: [], errors: [],
+  });
+  assert.match(text, /Nothing removed\./);
+  assert.doesNotMatch(text, /Removed the Shopware/);
+  assert.match(text, /Left in place/);
+  assert.doesNotMatch(text, /no recorded install/);
 });
 
 test('a usage error renders the message and every runnable help line', () => {
@@ -257,4 +269,19 @@ test('a run that only moved the lock says so instead of claiming nothing happene
   }, { color: false });
   assert.match(text, /already up to date/);
   assert.match(text, /\.gitignore: removed the managed/);
+});
+
+test('uninstall lists what was kept grouped by reason, one line per path', () => {
+  const text = render({
+    ok: true, command: 'uninstall', summary: { removed: 3, reverted: 0, kept: 3, missing: 0, purged: 0, failed: 0 },
+    kept: [
+      { target: 'a.json', reason: 'could not rewrite — the file is no longer valid JSON' },
+      { target: 'b/SKILL.md', reason: 'existed before install — yours' },
+      { target: 'c', reason: 'symlink — yours, not touched' },
+    ],
+    left_in_place: [], purged: [], errors: [], missing: [], next_step: '', help: [],
+  }, { color: false });
+  const order = ['Symlinks — not touched', 'Yours before install', 'Could not rewrite'].map((h) => text.indexOf(h));
+  assert.ok(order.every((i) => i >= 0) && order.every((i, n) => n === 0 || i > order[n - 1]));
+  assert.match(text, /Symlinks — not touched\n\s+c\n/);
 });

@@ -11,7 +11,7 @@ const RUN = `npx -y ${PKG_NAME}@${PKG_VERSION}`;
 
 export const GUIDE = `# ${PKG_NAME} — install protocol
 
-This CLI installs the Shopware agentic harness — 10 \`sw-*\` skills and 7
+This CLI installs the Shopware agentic harness — 11 \`sw-*\` skills and 8
 \`sw-*\` sub-agents — into whichever coding agents this repository uses, and
 registers the MCP servers and permission rules they depend on.
 
@@ -50,7 +50,22 @@ registers the MCP servers and permission rules they depend on.
    agent(s) to touch the same way \`install\` does (see step 1).
 
 6. \`${RUN} uninstall --yes\`
-   Removes what the lock file records and reverts the managed config blocks.
+   Needs the lock; without one it removes nothing. Removes, for every agent at
+   once and even if you edited them: the \`sw-*\` folders the install created
+   (whole, whatever you added inside), the files and config entries it wrote
+   into shared folders (one the install created goes once empty; top-level
+   \`.agents\`, \`.claude\`, \`.codex\`, \`.cursor\`, \`.github\`,
+   \`.vscode\` never), the editor skills, the tool state and temp files (\`specs/.editor/\`, \`specs/.rfp/\`,
+   \`var/verification-screenshots/\`, \`var/sw-ai-sdk/tender/\`), and, on a run
+   without errors, the lock, the targets file and \`sw-setup\`'s note. After an
+   error the lock keeps only what failed, so a re-run resumes. Kept, listed as
+   \`kept\`: nothing at or under a symlink (a \`sw-*\` folder holding one stays
+   whole), a file that was there before install (the lock's \`foreign\`), and a
+   config file that is no longer valid JSON or now uses JSONC. It never touches
+   \`specs/\` documents, \`docs/project-wiki/\`, \`tests/acceptance/\`, plugin code
+   and test scaffolds, \`.gitignore\` lines, your own entry-file and config
+   content, or anything else under \`var/\`; \`left_in_place\` lists what exists of
+   them (empty under \`--scope user\`).
 
 ## Flags
 
@@ -86,12 +101,12 @@ CLAUDE.md is never created in an AGENTS.md project.
 
 The Specs Editor and the Tender Discovery Tool are optional, ship their own
 skill inside their own npm package, and are **not installed by this CLI**.
-The \`sw-setup\` skill owns their whole lifecycle — it offers them, installs
+The \`sw-setup\` skill owns their install and update — it offers them, installs
 each one with that package's own \`install-skill --target <skills dir>\`,
-updates them by re-running it, and removes them with \`uninstall-skill\`.
-This CLI never probes for them, never reports them, and never reaches the
-network for them; \`status --json\` reports each agent's \`skills_dir\`,
-which is the target \`sw-setup\` hands them.
+and updates them by re-running it. This CLI never installs them and never
+reaches the network for them; \`uninstall\` deletes their skills.
+\`status --json\` reports each agent's \`skills_dir\`, which is the target
+\`sw-setup\` hands them.
 
 ## What you can rely on
 

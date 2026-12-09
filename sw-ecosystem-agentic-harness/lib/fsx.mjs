@@ -9,8 +9,8 @@
 
 import { createHash } from 'node:crypto';
 import {
-  accessSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync,
-  readdirSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync,
+  accessSync, constants, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync,
+  readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { join, posix, relative, resolve, sep, dirname } from 'node:path';
 
@@ -122,6 +122,61 @@ export function removeDirIfEmpty(abs) {
     if (e.code === 'ENOENT') return false;
     throw e;
   }
+}
+
+/** Whether the target, or any folder between the root and it, is a symlink. A missing target is not one. */
+export function linkedPath(root, relPosix) {
+  let at = root;
+  for (const part of relPosix.split('/')) {
+    at = join(at, part);
+    try { if (lstatSync(at).isSymbolicLink()) return true; } catch (e) {
+      if (e.code === 'ENOENT') return false;
+      throw e;
+    }
+  }
+  return false;
+}
+
+/** Whether the path itself is a symlink; a symlinked ancestor does not count. */
+export function isSymlink(abs_) {
+  try { return lstatSync(abs_).isSymbolicLink(); } catch (e) {
+    if (e.code === 'ENOENT') return false;
+    throw e;
+  }
+}
+
+/** Whether a symlink sits anywhere inside the folder. */
+export function hasSymlink(absDir) {
+  return readdirSync(absDir, { withFileTypes: true }).some((e) => e.isSymbolicLink() || (e.isDirectory() && hasSymlink(join(absDir, e.name))));
+}
+
+/** Whether anything, a symlink included, sits at the path. */
+export function lexists(abs_) {
+  try { lstatSync(abs_); return true; } catch (e) {
+    if (e.code === 'ENOENT') return false;
+    throw e;
+  }
+}
+
+/** Remove a file or a whole directory tree; a symlink entry inside it goes, its target stays. A symlinked path is never followed or removed: callers check the path first (see `removePath`). Returns whether anything went. */
+export function removeTree(abs) {
+  try { lstatSync(abs); } catch (e) {
+    if (e.code === 'ENOENT') return false;
+    throw e;
+  }
+  rmSync(abs, { recursive: true, force: true });
+  return true;
+}
+
+/**
+ * The one way `uninstall` removes anything. `kind` is `file`, `tree` (a folder whole) or `empty-dir`.
+ * A path that is a symlink or sits under one is never removed: `kept`. Otherwise `removed`, or `none` when nothing went.
+ */
+export function removePath(root, relPosix, kind = 'file') {
+  if (linkedPath(root, relPosix)) return lexists(abs(root, relPosix)) ? 'kept' : 'none';
+  const target = abs(root, relPosix);
+  const gone = kind === 'tree' ? removeTree(target) : kind === 'empty-dir' ? removeDirIfEmpty(target) : removeFile(target);
+  return gone ? 'removed' : 'none';
 }
 
 /** Every file under a root, as sorted POSIX paths relative to it. */

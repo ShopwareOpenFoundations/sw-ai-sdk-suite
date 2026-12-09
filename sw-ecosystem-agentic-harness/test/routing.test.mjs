@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  PKG_ROOT, cleanup, exists, hostRepo, parse, readJson, readLock, readText, run, snapshot,
+  PKG_ROOT, cleanup, exists, hostRepo, keptFiles, parse, readJson, readLock, readText, run, snapshot,
 } from './helpers.mjs';
 import { parseSelection } from '../lib/prompt.mjs';
 
@@ -234,7 +234,7 @@ test('uninstall removes our blocks, hook entries and scripts, and keeps the user
     run(['apply', '--yes', ...BOTH, '--root', root]);
     const body = parse(run(['uninstall', '--yes', '--root', root]));
     assert.equal(body.summary.failed, 0);
-    assert.deepEqual(body.kept, []);
+    assert.deepEqual(keptFiles(body.kept), []);
     assert.equal(readText(root, 'CLAUDE.md'), '# claude notes\n');
     assert.equal(readText(root, 'AGENTS.md'), '# agents notes\n');
     assert.deepEqual(readJson(root, '.claude/settings.json'), { hooks: { SubagentStart: [userHook] } });

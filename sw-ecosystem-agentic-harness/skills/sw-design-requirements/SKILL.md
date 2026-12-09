@@ -29,21 +29,23 @@ Tech decisions belong to `sw-design-solution`. Consult `sw-shopware-architect` (
 | Any other file path, or free text | **New PRD** — used as source brief |
 | Nothing | Ask for the feature in one sentence, then proceed |
 | `<path> --editor` | **Editor hand-off** — step 0 checks the optional `sw-specs-editor` skill, invokes it on `<path>`, stops; nothing else runs. The session edits the PRD alone — the tech spec is reference only, with its own session. A `-spec.md` path is refused. |
-| `<path> --editor-session <url> --batch <file>` | **Editor mode** — continue mode driven by one note batch; see `reference/editor-mode.md` in this skill's directory. |
+| `<path> --editor-session <url> --batch <file>` | **Editor mode**: continue mode driven by one note batch; see `reference/editor-mode.md`. |
 
 Images, notes, tickets, transcripts count as sources; extract requirements, discard narrative.
 
 ## Procedure
 
+**Before the first question or spawn, read every file under *Reference files*** (editor files only in editor runs). Step 2's lookup runs before the first round of questions.
+
 ### 0. Flags and preconditions
 
-`--editor` → the gate in `reference/editor-gate.md` in this skill's directory settles it, hand-off or stop; nothing else runs. `--editor-session` → continue mode under `reference/editor-mode.md` in this skill's directory.
+`--editor` → the gate in `reference/editor-gate.md` settles it, hand-off or stop; nothing else runs. `--editor-session` → continue mode under `reference/editor-mode.md`.
 
 Then *Preconditions* in `reference/consistency-probes.md`: probe `vendor/` and the KB before writing anything — either missing stops the run.
 
 ### 1. Establish the target file
 
-New PRD: get the ID per `reference/prd-id.md` in this skill's directory; slug = kebab-case, 2–5 words. Target: `specs/<id>-slug.md`, ID also in the `**ID**` row.
+New PRD: get the ID per `reference/prd-id.md`; slug = kebab-case, 2–5 words. Target: `specs/<id>-slug.md`, ID also in the `**ID**` row.
 
 Continue mode: keep the existing path, ID and slug. Never change the ID or create a second file for the same feature.
 
@@ -55,13 +57,13 @@ For every distinct Shopware concept named, delegate to the `sw-product-manager` 
 
 Fill **§9 OOTB / Extend / Custom** from that verdict plus the plugin scan: `confirmed-stock` → `OOTB`; an existing plugin → `Extend`; neither → `Custom`; no evidence → `_TBD_`. Word "Why" in what's missing/different from stock, never how it'd be built.
 
-Work through `reference/consistency-probes.md` in this skill's directory for the rest (prior answers, other PRDs, plugins, the stock-Shopware KB lookup, internal coherence) — skill-local, no agent.
+Work through `reference/consistency-probes.md` for the rest (prior answers, other PRDs, plugins, the stock-Shopware KB lookup, internal coherence); skill-local, no agent.
 
 Every conflict becomes a step-4 clarification question, never a silent assumption.
 
 ### 3. Draft
 
-Fill `reference/prd-template.md` in this skill's directory. Unknown sections stay `_TBD_`, never invented.
+Fill `reference/prd-template.md`. Unknown sections stay `_TBD_`, never invented.
 
 Writing rules — enforce on every line:
 - FRs: one testable sentence each, `FR-n`, present-tense imperative ("The storefront shows…", "A guest cannot…").
@@ -72,17 +74,17 @@ Writing rules — enforce on every line:
 
 §9's "Why" column: business terms only, never an implementation approach (see step 2).
 
-Check `reference/splitting-guidelines.md` in this skill's directory; two loosely coupled features → raise it in step 6, never split unasked or on size alone.
+Check `reference/splitting-guidelines.md`; two loosely coupled features → raise it in step 6, never split unasked or on size alone.
 
 ### 4. Clarification loop
 
-Work through `reference/clarification-loop.md` in this skill's directory: when to skip, the ask/don't-ask test, the question loop, the recommended-option rules, and how to anchor answers into the PRD.
+Work through `reference/clarification-loop.md`: when to skip, the ask/don't-ask test, the question loop, the recommended-option rules, and how to anchor answers into the PRD.
 
-Use `reference/prd-confidence-checklist.md` in this skill's directory for gap probes; merge with sw-product-manager's `draft_questions` into one queue.
+Use `reference/prd-confidence-checklist.md` for gap probes; merge with sw-product-manager's `draft_questions` into one queue.
 
 ### 5. Score, write, report
 
-Work through `reference/readiness-and-report.md` in this skill's directory: apply the confidence rubric, fill the meta table and §13, write the file, and build the closing report.
+Work through `reference/readiness-and-report.md`: apply the confidence rubric, fill the meta table and §13, write the file, continue the loop below 90%, and build the closing report.
 
 ## Reference files
 

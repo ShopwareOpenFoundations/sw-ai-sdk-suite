@@ -26,7 +26,7 @@ Answers **how**, never **what**/**why**. Never re-litigate, question, or change 
 
 ## Procedure
 
-Then work through the reference files in this skill's directory, in order:
+**Before the first question or spawn, open and read every file in the table below, in order**, except `reference/editor-mode.md` (only for `--editor-session`) and `reference/adr-template.md` (only on Extract). Do not work from this page alone. `--editor` runs follow their own gate first.
 
 | File | When | What it decides |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Then work through the reference files in this skill's directory, in order:
 | `reference/toolchain-conformance.md` | while drafting, before finalizing | writing the spec so code conforms to Shopware's linters/static analysis on first write |
 | `reference/clarification-loop.md` | when a gap changes architecture, data model, or test strategy | when and how to ask the user, and how answers are anchored |
 | `reference/adr-flow.md` | before finalizing, when a decision affects the project as a whole | detecting, asking about, extracting, and gating on ADRs |
-| `reference/readiness-and-report.md` | every run | the §7 confidence score and the step 8 report |
+| `reference/readiness-and-report.md` | every run | the §7 confidence score, the loop that continues below 5/5, and the step 8 report |
 | `reference/editor-mode.md` | invoked with `--editor-session` | how the procedure differs from the terminal flow |
 
 ## Reference files

@@ -65,10 +65,15 @@ Score the PRD **as written**, not the conversation. If a decision was made in ch
 | Confidence | Open questions in §11 | Status |
 | --- | --- | --- |
 | ≥ 90% | none | **Ready for specification** |
-| ≥ 90% | one or more | **In progress** |
 | < 90% | any | **In progress** |
 
-The open-question rule overrides the arithmetic without exception: a PRD scoring 94% with one open question stays *In progress*.
+**90% or more means there is nothing left to ask the user.** After the arithmetic, cap the total at 89% while any of these is true:
+
+- §11 has an open question.
+- A business rule, limit, format detail or scope choice that would change the requirements was decided by the agent, not by the user or a cited source. This holds whether or not it is marked `(assumed)`. Ask it, do not assume it.
+- A §9 row is `_TBD_` because its stock check was not run. A check that was run and found no evidence is noted `unverified` in §10 and does not cap.
+
+When the cap applies, write the capped total in the meta table and §13, and name the reason in **Weakest dimension**. Before writing 90% or more, re-read §2 to §8 line by line and confirm that each rule comes from the user, the brief or a cited source.
 
 ## Honesty rules
 

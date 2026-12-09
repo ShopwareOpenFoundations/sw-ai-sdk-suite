@@ -303,18 +303,47 @@ function renderStatus(body, opts, t) {
 
 // --------------------------------------------------------------- uninstall
 
+const KEPT_GROUPS = [
+  ['Symlinks — not touched', /^symlink/],
+  ['Yours before install', /^existed before install/],
+  ['Could not rewrite', /^could not rewrite/],
+];
+
+/** Kept entries grouped by why, in a fixed order. */
+function keptGroups(kept) {
+  return KEPT_GROUPS
+    .map(([title, re]) => [title, kept.filter((k) => re.test(k.reason ?? ''))])
+    .filter(([, items]) => items.length);
+}
+
 function renderUninstall(body, opts, t) {
   const s = body.summary ?? {};
   const gone = (s.removed ?? 0) + (s.reverted ?? 0);
-  if (gone === 0 && !(body.kept ?? []).length) {
+  const purged = body.purged ?? [];
+  if (gone === 0 && !purged.length && !(body.kept ?? []).length && !(body.left_in_place ?? []).length) {
     return `${t.green('✓')} Nothing to remove — this project has no recorded install.\n`;
   }
-  const lines = [`${t.green('✓')} Removed the Shopware agentic harness — `
-    + `${plural(s.removed ?? 0, 'file')} removed, ${plural(s.reverted ?? 0, 'config block')} reverted.`];
-  if ((body.kept ?? []).length) {
+  const lines = [gone === 0 && !purged.length
+    ? `${t.green('✓')} Nothing removed.`
+    : `${t.green('✓')} Removed the Shopware agentic harness — `
+      + `${plural(s.removed ?? 0, 'file')} removed, ${plural(s.reverted ?? 0, 'config block')} reverted.`];
+  if (purged.length) {
     lines.push('');
-    lines.push(`  ${t.bold('Kept, because you edited them')}`);
-    for (const k of body.kept) lines.push(`    ${k.target}`);
+    lines.push(`  ${t.bold('Also removed')}`);
+    for (const p of purged) lines.push(`    ${p}`);
+  }
+  for (const [title, items] of keptGroups(body.kept ?? [])) {
+    lines.push('');
+    lines.push(`  ${t.bold(title)}`);
+    for (const k of items) lines.push(`    ${k.target}`);
+  }
+  if ((body.left_in_place ?? []).length) {
+    lines.push('');
+    lines.push(`  ${t.bold('Left in place — your project uses these; keep them')}`);
+    for (const i of body.left_in_place) {
+      lines.push(`    ${i.path}`);
+      if (i.lines) lines.push(`      ${t.dim('keeps these out of git:')} ${i.lines.join(' ')}`);
+    }
   }
   lines.push('');
   lines.push(`  ${t.dim('→')} Restart your coding agent(s) so they drop the removed configuration.`);

@@ -16,10 +16,10 @@
 // one on the next write, so an existing install never looks fresh.
 
 import {
-  LOCK_FILE, SUPPORTED_CONTENT, CONTENT_VERSION, PKG_NAME, PKG_VERSION, lockFile,
+  LOCK_DIR, LOCK_FILE, SUPPORTED_CONTENT, CONTENT_VERSION, PKG_NAME, PKG_VERSION, lockFile,
 } from './content.mjs';
 import {
-  abs, ensureDir, exists, readTextMaybe, removeDirIfEmpty, removeFile, writeAtomic,
+  abs, ensureDir, readTextMaybe, removePath, writeAtomic,
 } from './fsx.mjs';
 import { canonical, sameValue } from './merge.mjs';
 import { dirname } from 'node:path';
@@ -48,11 +48,13 @@ export function empty(scope) {
     agents: {},
     files: {},
     dirs: [],
+    created_dirs: [],
     json_pointers: [],
     rules: [],
     fences: [],
     declined: [],
     manual: [],
+    foreign: [],
   };
 }
 
@@ -97,10 +99,9 @@ export function write(root, lock) {
   writeAtomic(target, `${JSON.stringify(next, null, 2)}\n`);
   // Migration: one lock, at one path. Writing the new one and leaving the old
   // would make an older CLI, or our own `read()`, resurrect a stale record.
-  const legacy = legacyLockPath(root);
-  if (legacy !== target && exists(legacy)) {
-    removeFile(legacy);
-    removeDirIfEmpty(dirname(legacy));
+  if (lockFile(root) !== LOCK_FILE) {
+    removePath(root, LOCK_FILE);
+    removePath(root, LOCK_DIR, 'empty-dir');
   }
   return next;
 }
@@ -111,6 +112,7 @@ export function record(lock, entries, { agent, version = PKG_VERSION } = {}) {
     ...lock,
     files: { ...lock.files },
     dirs: [...lock.dirs],
+    created_dirs: [...(lock.created_dirs ?? [])],
     json_pointers: [...lock.json_pointers],
     rules: [...lock.rules],
     fences: [...lock.fences],
@@ -119,13 +121,16 @@ export function record(lock, entries, { agent, version = PKG_VERSION } = {}) {
   };
   for (const entry of entries) {
     if (!entry) continue;
+    for (const dir of entry.created_dirs ?? []) {
+      if (!next.created_dirs.includes(dir)) next.created_dirs.push(dir);
+    }
     switch (entry.kind) {
       case 'file-copy':
         next.files[entry.target] = {
           host: entry.host, source: entry.source, hash: entry.hash,
           bytes: entry.bytes, created_file: entry.created_file !== false,
         };
-        for (const dir of entry.dirs ?? []) if (!next.dirs.includes(dir)) next.dirs.push(dir);
+        next.foreign = (next.foreign ?? []).filter((f) => f.target !== entry.target);
         break;
       case 'json-merge':
         if (entry.op === 'array-union') {
@@ -161,6 +166,13 @@ export function record(lock, entries, { agent, version = PKG_VERSION } = {}) {
   }
   if (agent) next.agents[agent] = { installed_at: new Date().toISOString(), version };
   return next;
+}
+
+/** A path that was there before us, or a symlink: recorded so `uninstall` keeps it. */
+export function recordForeign(lock, { target, reason }) {
+  const foreign = [...(lock.foreign ?? [])];
+  upsert(foreign, (f) => f.target === target, { target, reason });
+  return { ...lock, foreign };
 }
 
 function upsert(list, match, value) {

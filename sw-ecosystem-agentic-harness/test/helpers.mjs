@@ -128,4 +128,9 @@ export function exists(root, path) {
   }
 }
 
+/** `kept` without the created folders that stay (empty top-level ones, shared ones holding user files). */
+export function keptFiles(kept) {
+  return kept.filter((k) => !/^(top-level folder|holds your files)/.test(k.reason));
+}
+
 export { join };

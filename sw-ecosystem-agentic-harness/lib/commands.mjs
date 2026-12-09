@@ -8,15 +8,16 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import * as out from './out.mjs';
 import {
-  CONTENT_VERSION, LOCK_DIR as LOCK_DIR_LEGACY, PKG_NAME, PKG_VERSION, agents,
+  CONTENT_VERSION, LOCK_DIR as LOCK_DIR_LEGACY, LOCK_FILE, PKG_NAME, PKG_VERSION, agents,
   lockDir, lockFile, lockNeedsGitignore, skills,
 } from './content.mjs';
-import { exists, isWritable, abs } from './fsx.mjs';
+import { exists, isWritable, abs, hasSymlink, lexists, linkedPath, removePath } from './fsx.mjs';
 import { AGENTS, buildEntryPlan, buildPlan, detectAll, hookDescriptions, installedCounts, skillsDir } from './hosts.mjs';
 import { staleEntries } from './entry-files.mjs';
 import * as lockfile from './lock.mjs';
 import { dedupe, execute, isWritableState, preview, pruneDirs, revert } from './actions.mjs';
-import { removeDirIfEmpty, removeFile } from './fsx.mjs';
+import { leftInPlace } from './left-in-place.mjs';
+import { purge } from './purge.mjs';
 import { askAgents } from './prompt.mjs';
 import * as settings from './settings.mjs';
 import { RESTART } from './render.mjs';
@@ -43,6 +44,10 @@ export function buildContext(argv, command) {
     if (arg === '--yes' || arg === '-y') { yes = true; continue; }
     if (arg === '--json') { asJson = true; continue; }
     if (arg === '--verbose') { verbose = true; continue; }
+    if (arg === '--agent' && command === 'uninstall') {
+      throw new UsageError('unknown option --agent: uninstall covers every agent; nothing was removed',
+        [`${RUN} uninstall --yes`, `${RUN} agents`]);
+    }
     if (arg === '--agent') {
       const value = argv[++i];
       if (!AGENTS.includes(value)) {
@@ -99,15 +104,13 @@ export function buildContext(argv, command) {
  *   5. else → UsageError, exit 2, `help` lists the four runnable commands.
  *
  * `source` says which step answered; apply anchors the answer of 1 and 4.
- * `status` takes steps 1-2, then every agent; `uninstall` takes step 1, then
- * every agent — reporting and removal are not consent points. `plan` writes
+ * `status` takes steps 1-2, then every agent. `plan` writes
  * nothing, so it never reaches step 4: steps 1-3, then it previews all four.
  *
  * Call after `loadLock(ctx)` so `ctx.lock` is populated for step 2.
  */
 async function resolveAgents(ctx, command) {
   if (ctx.agents.length) return { agents: [...new Set(ctx.agents)], chosen: true, source: 'flag' };
-  if (command === 'uninstall') return { agents: [...AGENTS], chosen: true, source: 'all' };
 
   const anchored = settings.read(ctx.root)?.agents ?? [];
   if (anchored.length) return { agents: anchored, chosen: true, source: 'settings' };
@@ -257,6 +260,12 @@ export async function agentsCommand(argv) {
   const ctx = buildContext(argv, 'agents');
   const candidates = (await detectAll(ctx)).filter((d) => d.detected).map((d) => d.id);
   let anchored = settings.read(ctx.root);
+  if (ctx.agents.length && linkedPath(ctx.root, settings.settingsFile(ctx.root))) {
+    return out.failure('agents', `${settings.settingsFile(ctx.root)} is at or under a symlink, which install never writes through`, {
+      next_step: `Replace the symlink with a real folder, then re-run \`${RUN} agents --agent <id>\`.`,
+      help: [`${RUN} status`],
+    });
+  }
   if (ctx.agents.length) {
     const same = ctx.agents.length === candidates.length && ctx.agents.every((a) => candidates.includes(a));
     anchored = settings.write(ctx.root, ctx.agents, same ? 'detected' : 'chosen');
@@ -423,6 +432,13 @@ export async function apply(argv, label = 'apply') {
     });
   }
 
+  if (linkedPath(ctx.root, lockFile(ctx.root))) {
+    return out.failure(label, `${lockFile(ctx.root)} is at or under a symlink, which install never writes through`, {
+      next_step: `Replace the symlink with a real folder, then re-run \`${RUN} apply --yes\`.`,
+      help: [`${RUN} status`],
+    });
+  }
+
   // Migration: a lock that used to live in the repository root carried a
   // managed `.gitignore` line. Under `var/` the recipe ignores it already, so
   // that line is ours to take back rather than leave behind as litter.
@@ -484,6 +500,10 @@ export async function apply(argv, label = 'apply') {
         reason: 'removed by the user after install',
       });
     }
+  }
+  // Files and symlinks the user had first stay theirs; `uninstall` keeps them.
+  for (const action of actions) {
+    if (action.foreign) lock = lockfile.recordForeign(lock, { target: action.target, reason: action.foreign === 'symlink' ? 'symlink — yours, not touched' : 'existed before install — yours' });
   }
   for (const entry of manual) {
     lock = lockfile.record(lock, [{ kind: 'manual', target: entry.target, remedy: entry.remedy }]);
@@ -547,23 +567,17 @@ export async function uninstall(argv) {
     }
     throw e;
   }
-  ({ agents: ctx.agents } = await resolveAgents(ctx, 'uninstall'));
 
   if (!lock) {
-    settings.prune(ctx.root, ctx.agents);
     // No record means no evidence of what we own. Guessing here would delete
     // someone else's files, so it does nothing and says so.
     return out.ok('uninstall', head(ctx, {
-      summary: { removed: 0, reverted: 0, kept: 0, missing: 0, failed: 0 },
+      summary: { removed: 0, reverted: 0, kept: 0, missing: 0, purged: 0, failed: 0 },
       next_step: `Nothing to remove — no ${lockFile(ctx.root)} was found, so this repository has no recorded install.`,
       help: [`${RUN} status`],
-      kept: [], missing: [], errors: [],
+      kept: [], left_in_place: [], missing: [], purged: [], errors: [],
     }));
   }
-
-  const selected = new Set(ctx.agents);
-  const all = lockfile.entries(lock);
-  const mine = all.filter((e) => !e.host || selected.has(e.host) || e.host === 'shared');
 
   const kept = [];
   const missing = [];
@@ -572,12 +586,33 @@ export async function uninstall(argv) {
   let reverted = 0;
   const survivors = [];
 
-  for (const entry of mine) {
+  // A folder that is wholly ours (`sw-*`) goes whole, unless a symlink sits inside or behind it.
+  // Every other folder install created is shared: it goes only once empty (see `pruneDirs` below).
+  const created = lock.created_dirs ?? [];
+  const wholeOurs = (dir) => dir.includes('/') && dir.split('/').pop().startsWith('sw-');
+  const gone = [];
+  const keptDirs = [];
+  for (const dir of created.filter(wholeOurs).sort((a, b) => a.length - b.length)) {
+    try {
+      if (!lexists(abs(ctx.root, dir)) || gone.some((g) => dir.startsWith(`${g}/`)) || keptDirs.some((k) => dir.startsWith(`${k}/`))) continue;
+      const result = linkedPath(ctx.root, dir) || hasSymlink(abs(ctx.root, dir)) ? 'kept' : removePath(ctx.root, dir, 'tree');
+      if (result === 'kept') {
+        keptDirs.push(dir);
+        kept.push({ state: 'kept', target: dir, reason: 'symlink — yours, not touched' });
+      } else if (result === 'removed') { gone.push(dir); removed += 1; }
+    } catch (e) {
+      errors.push({ target: dir, error: e.message });
+    }
+  }
+  const under = (list, target) => list.some((d) => target.startsWith(`${d}/`));
+
+  for (const entry of lockfile.entries(lock)) {
+    if (under(gone, entry.target) || under(keptDirs, entry.target)) continue;
     try {
       const result = revert(entry, ctx);
       if (result.state === 'removed') removed += 1;
       else if (result.state === 'reverted') reverted += 1;
-      else if (result.state === 'kept') { kept.push(result); survivors.push(entry); }
+      else if (result.state === 'kept') kept.push(result);
       else missing.push(result);
     } catch (e) {
       errors.push({ target: entry.target, error: e.message });
@@ -585,38 +620,72 @@ export async function uninstall(argv) {
     }
   }
 
-  const prunedDirs = pruneDirs(lock.dirs ?? [], ctx);
-  const failed = errors.length;
-  if (!failed) settings.prune(ctx.root, [...selected]);
-
-  if (failed === 0 && survivors.length === 0 && selected.size === AGENTS.length) {
-    // Everything we recorded is gone; the lock has nothing left to describe.
-    removeFile(lockfile.lockPath(ctx.root));
-    removeFile(lockfile.legacyLockPath(ctx.root));
-    // `pruneDirs` deliberately never touches a top-level directory — that
-    // rule protects a host's own `.claude`/`.codex`, but `.sw-ai-sdk` and
-    // `var/sw-ai-sdk` are ours, and an empty one left behind is the clutter
-    // this move set out to remove.
-    pruneDirs([lockDir(ctx.root)], ctx);
-    removeDirIfEmpty(abs(ctx.root, LOCK_DIR_LEGACY));
-    removeDirIfEmpty(abs(ctx.root, lockDir(ctx.root)));
-  } else {
-    // Keep a lock describing exactly what survived, so a re-run resumes.
-    lockfile.write(ctx.root, rebuild(lock, survivors, selected));
+  // Editor skills, tool state and temp files go by fixed path.
+  const { purged, kept: purgeKept, errors: purgeErrors } = purge(ctx);
+  kept.push(...purgeKept);
+  errors.push(...purgeErrors);
+  // Files the user had first, and symlinks, were never written; a path already listed is not repeated.
+  for (const f of lock.foreign ?? []) {
+    if (!kept.some((k) => k.target === f.target) && stillThere(ctx.root, f.target)) kept.push({ state: 'kept', target: f.target, reason: f.reason });
   }
 
+  const prunedDirs = pruneDirs([...(lock.dirs ?? []), ...created.filter((d) => !wholeOurs(d))], ctx);
+  // A folder install created that is still there stays for a reason.
+  for (const dir of created) {
+    if (stillThere(ctx.root, dir) && !linkedPath(ctx.root, dir) && !kept.some((k) => k.target === dir)) {
+      kept.push({ state: 'kept', target: dir, reason: dir.includes('/') ? 'holds your files' : 'top-level folder — never removed' });
+    }
+  }
+  const failed = errors.length;
+  if (!failed) pruneTargets(ctx.root, kept);
+
+  if (failed === 0) {
+    // Nothing errored, so the lock has nothing left to describe. `sw-setup`'s note
+    // of declined editors lives beside the lock.
+    removeUnlinked(ctx.root, [lockFile(ctx.root), LOCK_FILE, ...[lockDir(ctx.root), LOCK_DIR_LEGACY].map((d) => `${d}/sw-setup-editors.json`), `${LOCK_DIR_LEGACY}/sw-ecosystem-agentic-harness.json`], kept);
+    // `pruneDirs` never touches a top-level directory; `.sw-ai-sdk` and
+    // `var/sw-ai-sdk` are ours, and an empty one left behind is clutter.
+    for (const dir of [lockDir(ctx.root), LOCK_DIR_LEGACY]) removePath(ctx.root, dir, 'empty-dir');
+  } else if (linkedPath(ctx.root, lockFile(ctx.root))) {
+    kept.push({ state: 'kept', target: lockFile(ctx.root), reason: 'symlink — yours, not touched' });
+  } else {
+    // Keep a lock describing exactly what failed, so a re-run resumes.
+    lockfile.write(ctx.root, rebuild(lock, survivors));
+  }
+
+  const left = leftInPlace({ root: ctx.root, scope: ctx.scope });
   const body = head(ctx, {
-    summary: { removed, reverted, kept: kept.length, missing: missing.length, failed },
+    summary: { removed, reverted, kept: kept.length, missing: missing.length, purged: purged.length, failed },
     next_step: failed
       ? `${failed} item(s) could not be removed — see \`errors\`.`
-      : `Restart your coding agent(s).` + (kept.length ? ` ${kept.length} file(s) were left in place because you edited them — they are listed under \`kept\`.` : ''),
-    help: [...ctx.agents.map((a) => RESTART[a]).filter(Boolean), `${RUN} status`],
-    kept, missing, pruned_dirs: prunedDirs, errors,
+      : `Restart your coding agent(s).` + (kept.length ? ` ${kept.length} item(s) were kept — yours, or could not be rewritten — see \`kept\`.` : '')
+      + (left.length ? ` ${left.length} item(s) stay — see \`left_in_place\`.` : ''),
+    help: [...AGENTS.map((a) => RESTART[a]).filter(Boolean), `${RUN} status`],
+    kept, left_in_place: left, missing, purged, pruned_dirs: prunedDirs, errors,
   });
   return failed ? out.failure('uninstall', `${failed} item(s) could not be removed`, body) : out.ok('uninstall', body);
 }
 
-function rebuild(lock, survivors, selected) {
+/** Whether anything sits at the path; an unreadable path counts as absent. */
+function stillThere(root, rel) {
+  try { return lexists(abs(root, rel)); } catch { return false; }
+}
+
+/** Delete the files that exist and are not at or under a symlink; list a symlinked one as kept. */
+function removeUnlinked(root, rels, kept) {
+  for (const rel of rels) {
+    if (removePath(root, rel) === 'kept' && !kept.some((k) => k.target === rel)) kept.push({ state: 'kept', target: rel, reason: 'symlink — yours, not touched' });
+  }
+}
+
+/** Drop every agent from the targets file, unless it sits at or under a symlink. */
+function pruneTargets(root, kept) {
+  const rel = settings.settingsFile(root);
+  if (!linkedPath(root, rel)) { settings.prune(root, AGENTS); return; }
+  if (stillThere(root, rel)) kept.push({ state: 'kept', target: rel, reason: 'symlink — yours, not touched' });
+}
+
+function rebuild(lock, survivors) {
   const files = {};
   const json_pointers = [];
   const rules = [];
@@ -627,9 +696,7 @@ function rebuild(lock, survivors, selected) {
     else if (entry.kind === 'json-merge') json_pointers.push(entry);
     else fences.push(entry);
   }
-  const agents = { ...lock.agents };
-  for (const agent of selected) delete agents[agent];
-  return { ...lock, files, json_pointers, rules, fences, agents };
+  return { ...lock, files, json_pointers, rules, fences, agents: {} };
 }
 
 export { UsageError };

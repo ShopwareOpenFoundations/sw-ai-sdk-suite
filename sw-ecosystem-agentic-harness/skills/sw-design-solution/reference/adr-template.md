@@ -12,7 +12,7 @@ decision_needed_by: _TBD_
 tags: [<tag>]
 authors: [<Name>]
 ---
-<!-- Created by sw-design-solution on user confirmation; status is changed only by people editing this file; WIP until promoted to docs/project-wiki/adr/ by sw-document-feature. `<…>` placeholders are guidance — replace or delete. -->
+<!-- Created by sw-design-solution on user confirmation; status is decided only by people, by editing this file or by an explicit Accept in chat; WIP until promoted to docs/project-wiki/adr/ by sw-document-feature. `<…>` placeholders are guidance: replace or delete. -->
 # <Decision title>
 **Status:** proposed · **Owner:** _TBD_ · **Decision needed by:** _TBD_ · **Spec:** [<id>-slug-spec](<id>-slug-spec.md)
 

@@ -7,7 +7,7 @@
 // Re-resolved on every status / plan / apply, so a CLAUDE.md added later moves
 // Claude Code's block to it, and the block left behind is removed.
 
-import { abs, exists, readTextMaybe } from './fsx.mjs';
+import { abs, exists, isSymlink, readTextMaybe } from './fsx.mjs';
 import { entries } from './lock.mjs';
 
 const ORDER = ['claude-code', 'codex', 'copilot', 'cursor'];
@@ -29,6 +29,9 @@ function importsAgentsMd(root) {
 }
 
 function claudeTarget(root) {
+  if (isSymlink(abs(root, 'CLAUDE.md')) || (!has(root, 'CLAUDE.md') && isSymlink(abs(root, '.claude/CLAUDE.md')))) {
+    return { target: 'AGENTS.md', reason: 'a CLAUDE file is a symlink, which is never written through; Claude Code may not read AGENTS.md while CLAUDE.md exists — point CLAUDE.md at AGENTS.md or add @AGENTS.md' };
+  }
   if (importsAgentsMd(root)) {
     return { target: 'AGENTS.md', reason: 'a CLAUDE file imports @AGENTS.md' };
   }

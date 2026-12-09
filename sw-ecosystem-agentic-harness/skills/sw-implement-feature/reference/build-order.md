@@ -13,5 +13,5 @@ Note in the final report that the spec predates dependency data, so re-run `sw-d
 
 **Even with an explicit group, keep the proven-approach guard.** The spec's dependency data tells you *what* is safe to parallelize architecturally, not that the approach has been exercised against the framework yet. For the first group, land one AC from each distinct architectural area (entity, association, core extension point) before fanning the rest out — once proven green, the rest of that area's ACs across any group go fully parallel.
 
-If a parallelized AC's test fails for an architectural reason (not a simple bug), stop all parallel work in that group — the shared assumption behind them may be wrong, and continuing would just multiply the rework. Escalate per the Architect escalation rule below before resuming the group.
+If a parallelized AC's test fails for an architectural reason (not a simple bug), stop the ACs in that group that share the failing assumption; ACs that do not share it go on. Escalate per *Architect escalation* in `reference/delegation.md` before resuming the group.
 

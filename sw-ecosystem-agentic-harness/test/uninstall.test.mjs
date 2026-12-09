@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  ALL_AGENT_FLAGS, ALL_MARKERS, cleanup, exists, hostRepo, parse, readJson, readLock, readText, run, snapshot,
+  ALL_AGENT_FLAGS, ALL_MARKERS, cleanup, exists, hostRepo, keptFiles, parse, readJson, readLock, readText, run, snapshot,
 } from './helpers.mjs';
 
 const USER_FILES = {
@@ -28,7 +28,7 @@ test('a full round trip restores the repository', () => {
     run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]);
     const body = parse(run(['uninstall', '--yes', '--root', root]));
     assert.equal(body.summary.failed, 0);
-    assert.deepEqual(body.kept, []);
+    assert.deepEqual(keptFiles(body.kept), []);
 
     const after = snapshot(root);
     // Non-JSON formats come back byte for byte.
@@ -77,16 +77,15 @@ test('a container we did not create is kept', () => {
   } finally { cleanup(root); }
 });
 
-test('a hand-edited file is kept and reported, never deleted', () => {
+test('an edited harness file is removed with the rest', () => {
   const root = hostRepo({ dirs: ALL_MARKERS });
   try {
     run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]);
     const target = join(root, '.claude', 'agents', 'sw-qa-engineer.md');
     writeFileSync(target, 'mine now\n');
     const body = parse(run(['uninstall', '--yes', '--root', root]));
-    assert.ok(body.kept.some((k) => k.target === '.claude/agents/sw-qa-engineer.md'));
-    assert.equal(readFileSync(target, 'utf8'), 'mine now\n');
-    assert.match(body.next_step, /kept/);
+    assert.deepEqual(keptFiles(body.kept), []);
+    assert.equal(exists(root, '.claude/agents/sw-qa-engineer.md'), false);
   } finally { cleanup(root); }
 });
 
@@ -101,20 +100,20 @@ test('a fence written with CRLF round-trips — line-ending style is not hand-ed
     run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]);
     assert.match(readFileSync(join(root, 'AGENTS.md'), 'utf8'), /\r\n/, 'the fixture stayed CRLF');
     const body = parse(run(['uninstall', '--yes', '--root', root]));
-    assert.deepEqual(body.kept, []);
+    assert.deepEqual(keptFiles(body.kept), []);
     assert.equal(readText(root, 'AGENTS.md'), '# my notes\r\n\r\nProject uses pnpm.\r\n');
   } finally { cleanup(root); }
 });
 
-test('a hand-edited managed fence is kept', () => {
+test('a hand-edited managed fence is removed', () => {
   const root = hostRepo({ dirs: ALL_MARKERS });
   try {
     run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]);
     const file = join(root, 'AGENTS.md');
     writeFileSync(file, readFileSync(file, 'utf8').replace('## Shopware project knowledge', '## My heading'));
     const body = parse(run(['uninstall', '--yes', '--root', root]));
-    assert.ok(body.kept.some((k) => k.target === 'AGENTS.md'));
-    assert.match(readText(root, 'AGENTS.md'), /## My heading/);
+    assert.deepEqual(keptFiles(body.kept), []);
+    assert.equal(exists(root, 'AGENTS.md'), false);
   } finally { cleanup(root); }
 });
 
@@ -147,14 +146,20 @@ test('a lock from an unknown content version is refused with an upgrade hint', (
   } finally { cleanup(root); }
 });
 
-test('uninstall --agent removes one host and leaves the others installed', () => {
+test('uninstall --agent is an unknown option: exit 2 and the project is unchanged', () => {
   const root = hostRepo({ dirs: ALL_MARKERS });
   try {
     run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]);
-    run(['uninstall', '--yes', '--agent', 'codex', '--root', root]);
-    assert.equal(exists(root, '.codex/agents/sw-qa-engineer.toml'), false);
-    assert.ok(exists(root, '.claude/agents/sw-qa-engineer.md'));
-    assert.ok(readLock(root), 'the lock must survive a partial uninstall');
+    const before = snapshot(root);
+    for (const value of ['codex', 'bogus']) {
+      const r = run(['uninstall', '--yes', '--agent', value, '--root', root]);
+      assert.equal(r.code, 2);
+      assert.match(parse(r).error, /unknown option --agent/);
+    }
+    const human = run(['uninstall', '--yes', '--agent', 'codex', '--root', root], { json: false });
+    assert.equal(human.code, 2);
+    assert.match(human.stderr + human.stdout, /unknown option --agent/);
+    assert.deepEqual(snapshot(root), before);
   } finally { cleanup(root); }
 });
 
