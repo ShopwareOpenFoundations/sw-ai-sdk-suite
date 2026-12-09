@@ -24,7 +24,7 @@ Nothing to install for the CLI - it runs through `npx`. What a host installs is
 the **skill**, which teaches an agent to drive it:
 
 ```sh
-npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.4 install-skill
+npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.5 install-skill
 ```
 
 That writes one file, `sw-specs-editor/SKILL.md`, into your agent's skills
@@ -38,7 +38,7 @@ not deleted, and the command tells you where it is. Both commands take the same
 `--target <dir>`, so they always act on the same file.
 
 ```sh
-npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.4 uninstall-skill
+npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.5 uninstall-skill
 ```
 
 If you use the Shopware Ecosystem Agentic Harness, its `sw-setup` skill offers
@@ -59,7 +59,7 @@ or drive the CLI directly. `guide` is the session protocol and the single source
 of truth for it - an agent should read that, not this file:
 
 ```
-npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.4 guide
+npx -y @execuro-sw-ecosystem/sw-specs-editor@0.1.5 guide
 ```
 
 ## Commands
@@ -200,7 +200,7 @@ No telemetry, no self-update, no third-party hosting, and no binding beyond
 | `POST /api/run/abort` | `{reason}` → end a run whose agent will never reply: unlock every document it holds, apply queued writes, release the queue |
 | `POST /api/cache/clear` | start the conversation over: aborts an open run, empties the batch queue and `batches/`, truncates `chat.jsonl` and resets the batch counter. Documents, notes and deferred page writes are untouched |
 | `POST /api/close` | end the session |
-| `GET /api/next?wait=<s>` | **agent** long-poll → `{event:"batch"}` / `idle` / `closed`; reserves the batch, locks and snapshots the session's document. The reservation is only final once the agent acknowledges it through one of the `/api/agent/*` endpoints: a poll that dies before the response is written rolls it back, and an unacknowledged run is re-delivered to the next poll, so a killed `poll` never loses a batch. Agent presence = a poll or progress line within `--agent-timeout` (120 s). A run that reports nothing for 15 min is flagged quiet once - in chat and as the page's Abort control - and never acted on: a run ends only on `emit done`, `POST /api/run/abort` or Stop |
+| `GET /api/next?wait=<s>` | **agent** long-poll → `{event:"batch"}` / `idle` / `closed`; reserves the batch, locks and snapshots the session's document. The reservation is only final once the agent acknowledges it through one of the `/api/agent/*` endpoints: a poll that dies before the response is written rolls it back, and an unacknowledged run is re-delivered to the next poll, so a killed `poll` never loses a batch. Agent presence is a heartbeat on the agent's own process: every `poll` sends its process chain (`x-agent-chain`), the server takes the nearest ancestor common to its recent polls as the agent's host (Claude Code, Codex, ...) and checks it exists every 5 s. States: `working` (run in flight, host alive, however long it is quiet), `connected` (no run, polled within `--agent-timeout`, 120 s), `stopped` (host alive, nothing polls: interrupted, or a prompt waits in the terminal), `ended` (host gone for two checks in a row, about 10 s; the page offers Abort run at once). Without a process chain (no `ps`, e.g. Windows) presence falls back to polls within `--agent-timeout`, stretched to 15 min during a run. A run that reports nothing for 15 min is flagged quiet once - in chat and as the page's Abort control - and never acted on: a run ends only on `emit done`, `POST /api/run/abort` or Stop |
 | `POST /api/agent/progress` / `chat` / `reply` | **agent** progress line, interim message, final reply per document (verify + repair, diff, unlock, apply queued) |
 | `GET /api/lock` | locks, agent liveness, active run, queue |
 | `GET /health` | package name and version, pid, slug, url, start time. `start` probes it: a matching version reattaches, a different one is stopped and restarted |
