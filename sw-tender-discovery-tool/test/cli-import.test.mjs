@@ -16,7 +16,6 @@ import { runSync as run } from './helpers.mjs';
 import { PROJECT_INFO, renderProjectInfo, renderNotTaken } from '../lib/parse.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SPECS = path.join(here, '..', '..', '..', '..', 'specs');
 
 const SLUG = 'rfp-0099-mini';
 const HEADER = ['ID', 'Area', 'Requirement', 'Priority', 'Vendor: Compliance', 'Vendor: Comment', 'Vendor: Effort (PD)', 'Vendor: One-off cost (EUR)'];
@@ -130,30 +129,6 @@ test('import reads a CSV source through the same digest, delimiter auto-detected
     const digest = fs.readFileSync(path.join(h.root, 'specs', '.editor', csvSlug, 'import-digest.md'), 'utf8');
     assert.match(digest, /GEN-01/);
   } finally { h.cleanup(); }
-});
-
-// ---------------------------------------------------------------- import: multi-block sheets
-
-test('import\'s digest lists every block of a multi-block sheet under its own sheet heading (defect E, real sample)', () => {
-  const name = 'rfp-0002-b2b-ecommerce-smb.xlsx';
-  const real = path.join(SPECS, name);
-  if (!fs.existsSync(real)) { console.log(`  (skipped — ${name} not present)`); return; }
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tdt-cli-multiblock-'));
-  try {
-    fs.mkdirSync(path.join(root, 'specs'), { recursive: true });
-    const source = path.join(root, 'specs', name);
-    fs.copyFileSync(real, source);   // work on a copy, never the tracked file
-    const r = run(['import', '--source', source, '--root', root], root);
-    assert.equal(r.code, 0, r.err);
-    const digest = fs.readFileSync(path.join(root, 'specs', '.editor', 'rfp-0002-b2b-ecommerce-smb', 'import-digest.md'), 'utf8');
-    // "3.2 - Technical " has two blocks (IT & HOSTING, SECURITY) sharing one sheet — both blocks'
-    // own `Proposed:` line must appear under that one sheet heading.
-    const idx = digest.indexOf('## Sheet 5:');
-    const nextIdx = digest.indexOf('## Sheet 6:');
-    const section = digest.slice(idx, nextIdx < 0 ? undefined : nextIdx);
-    assert.match(section, /IT & HOSTING/);
-    assert.match(section, /SECURITY/);
-  } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
 // ---------------------------------------------------------------- export: CLI-argument layer

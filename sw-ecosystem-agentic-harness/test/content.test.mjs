@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { CONTENT_VERSION, PKG_ROOT, PKG_VERSION, SUPPORTED_CONTENT, agents, skills } from '../lib/content.mjs';
 import { walk } from '../lib/fsx.mjs';
 
@@ -146,7 +146,9 @@ test('the version agrees across every manifest', () => {
   const read = (p) => JSON.parse(readFileSync(join(PKG_ROOT, p), 'utf8'));
   assert.equal(read('plugin.json').version, PKG_VERSION);
   assert.equal(read('.claude-plugin/plugin.json').version, PKG_VERSION);
-  assert.equal(read('.claude-plugin/marketplace.json').plugins[0].name, read('plugin.json').name);
+  const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
+  assert.equal(market.plugins[0].name, read('plugin.json').name);
+  assert.equal(market.plugins[0].source, './' + basename(PKG_ROOT));
 });
 
 test('mcp.json is the portable form, .mcp.json is Claude Code\'s', () => {

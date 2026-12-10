@@ -53,7 +53,7 @@ test("defaults", () => {
   assert.equal(p.docsRoot(), "/f/.sources/docs");
   assert.equal(p.cacheRoot(), "/f/.cache");
   assert.equal(p.wikiRoot(), "/f/wiki");
-  assert.equal(p.reportsRoot(), "/f/.claude/skills/kb-factory-verify/reports");
+  assert.equal(p.reportsRoot(), "/.claude/skills/kb-factory-verify/reports");
   assert.equal(p.projectWiki(), null);
 });
 

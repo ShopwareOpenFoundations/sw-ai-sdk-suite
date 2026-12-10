@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { intake, main as intakeMain } from '../lib/intake.mjs';
 import { move, confirm, tokensApply } from '../lib/ops.mjs';
 import { readFitBack } from '../lib/import-map.mjs';
@@ -14,8 +13,6 @@ import { parse } from '../lib/parse.mjs';
 import { buildWorkbook } from './helpers/mkxlsx.mjs';
 import { exportWorkbook, sinceExportIds } from '../lib/import-export.mjs';
 
-const HERE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const REAL_SPECS = path.join(HERE_DIR, '..', '..', '..', '..', 'specs');
 
 function host() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tdt-intake-'));
@@ -451,51 +448,6 @@ test('a re-intake carries the previous fit-back map\'s tokens.coverage forward, 
 
     const model = parse(fs.readFileSync(doc, 'utf8'), { path: doc });
     assert.deepEqual(sinceExportIds(h.root, 'rfp-0215-mini', model.items, mapAfter), []);
-  } finally { h.cleanup(); }
-});
-
-test('the real rfp-0002 sample: generated ids, stable on re-intake', () => {
-  const real = path.join(REAL_SPECS, 'rfp-0002-b2b-ecommerce-smb.xlsx');
-  if (!fs.existsSync(real)) { console.log('  (skipped — rfp-0002-b2b-ecommerce-smb.xlsx not present)'); return; }
-  const h = host();
-  try {
-    const sourceAbs = path.join(h.root, 'specs', 'rfp-0002-b2b-ecommerce-smb.xlsx');
-    fs.copyFileSync(real, sourceAbs);   // work on a copy, never the tracked file
-    const doc = path.join(h.root, 'specs', 'rfp-0002-b2b-ecommerce-smb-analysis.md');
-    const col = (id, prio, req, tab) => ({ id, priority: prio, requirement: req, topic: null, compliance: 'C', comment: 'D', effort: null, assumptions: 'E' });
-    const table = (sheet, headerRow, firstDataRow, lastDataRow, tab, topic) => ({
-      sheet, headerRow, firstDataRow, lastDataRow, tab, topic,
-      columns: { id: null, priority: null, requirement: 'B', topic: null, compliance: 'C', comment: 'D', effort: null, assumptions: 'E' },
-    });
-    const extraction = {
-      tables: [
-        table('3.1 General', 5, 6, 9, 'Functional', 'General'),
-        table('3.2 - Technical ', 5, 6, 9, 'Non-functional', 'IT & HOSTING'),
-        table('3.2 - Technical ', 12, 13, 17, 'Non-functional', 'SECURITY'),
-        table('3.3 - Functional', 5, 6, 16, 'Functional', 'Design & Development'),
-        table('3.3 - Functional', 19, 20, 23, 'Functional', 'Customer Service'),
-        table('3.3 - Functional', 26, 27, 32, 'Functional', 'Marketing & Promotions'),
-        table('3.3 - Functional', 35, 36, 49, 'Functional', 'Products & Categories'),
-        table('3.4 - Administration', 5, 6, 20, 'Functional', 'Administration'),
-        table('3.5 - Services', 5, 6, 15, 'Project & services', 'Services'),
-      ],
-      overrides: [], skip: [], items: [], projectInfo: [],
-    };
-    const TOTAL = 4 + 4 + 5 + 11 + 4 + 6 + 14 + 15 + 10;
-
-    const r1 = intake({ root: h.root, doc, source: sourceAbs, extraction });
-    assert.equal(r1.added.length, TOTAL);
-    const model1 = parse(fs.readFileSync(doc, 'utf8'), { path: doc });
-    assert.deepEqual(model1.errors, []);
-    assert.equal(model1.items.length, TOTAL);
-    const ids1 = model1.items.map(i => i.id);
-    assert.ok(ids1.every(id => /^[A-Z0-9]+-\d+$/.test(id)), `generated ids must be <prefix>-<n>, got ${ids1.join(', ')}`);
-    assert.equal(new Set(ids1).size, ids1.length, 'ids must be unique across every topic');
-
-    const r2 = intake({ root: h.root, doc, source: sourceAbs, extraction });
-    assert.deepEqual(r2.added, [], 'a second intake of the same file must add nothing');
-    const model2 = parse(fs.readFileSync(doc, 'utf8'), { path: doc });
-    assert.deepEqual(model2.items.map(i => i.id), ids1, 'ids must be stable across intakes of the same file');
   } finally { h.cleanup(); }
 });
 

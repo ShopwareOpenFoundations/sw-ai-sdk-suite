@@ -1,0 +1,25 @@
+# Shopware project installed on demand, with the SDK installed into it
+# from this tree. Never committed. It holds its own git repository.
+/shopware-project/
+/shopware-project-*/
+
+# Dependencies
+node_modules/
+
+# Claude Code local state (the ah-* skills, agents and settings.json stay tracked)
+/.claude/settings.local.json
+/.claude/.cc-writes/
+
+# Local scratch
+/tmp/
+
+# Editors & OS
+/.idea/
+/.vscode/
+/.fleet/
+/.zed/
+*.swp
+*~
+.DS_Store
+._*
+Thumbs.db

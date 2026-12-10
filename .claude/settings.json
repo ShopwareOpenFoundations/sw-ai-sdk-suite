@@ -1,0 +1,34 @@
+{
+  "enabledMcpjsonServers": [
+    "ShopwareDevKnowledgeBase"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/kb-verify-scope-fence.sh"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": ".*discover-.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/kb-verify-record-transcript.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "network": {
+      "allowLocalBinding": true
+    }
+  }
+}

@@ -71,7 +71,9 @@ The published tarball is 2.7 MB (10.0 MB unpacked, 2006 files); its top level is
 
 ## Working on this repository
 
-End users never clone this repository — it is the *factory* that produces the package above:
+End users never clone this repository — it is the *factory* that produces the package above. Work
+from the repository root; `sw-dev-kb-factory/` is this package's folder and every path below is
+relative to it, except the `.claude/` row:
 
 | Path | What it is |
 | --- | --- |
@@ -81,24 +83,24 @@ End users never clone this repository — it is the *factory* that produces the 
 | `test/` | Server and ingest test suite (`node --test`): 465 tests, zero skips |
 | `scripts/` | `setup-sources.mjs`, `setup-docs.mjs`, `pack.mjs` |
 | `docs/` | Maintainer guides — see [Documentation](#documentation) |
-| `.claude/` | `kb-factory-*` skills, pinned writer/verify agents, and the two `kb-verify-*` hooks |
+| `../.claude/` | At the repository root: `kb-factory-*` skills, pinned writer/verify agents, and the `kb-verify-*` hooks |
 | `.sources/` | Gitignored, created by `npm run setup` — pinned Shopware source and docs clones |
 
 ```sh
-npm ci
-npm run setup     # fetches .sources/ — see "One-time setup" below
-npm run build     # typecheck + bundle src/ -> dist/server.js
-npm test          # build, then the full test suite
-npm run wiki:lint # blocking schema/link/id/size checks over wiki/platform/
+npm --prefix sw-dev-kb-factory ci
+npm --prefix sw-dev-kb-factory run setup     # fetches .sources/ — see "One-time setup" below
+npm --prefix sw-dev-kb-factory run build     # typecheck + bundle src/ -> dist/server.js
+npm --prefix sw-dev-kb-factory test          # build, then the full test suite
+npm --prefix sw-dev-kb-factory run wiki:lint # blocking schema/link/id/size checks over wiki/platform/
 ```
 
 Run `/kb-factory-setup` (a Claude Code skill, see [CONTRIBUTING.md](CONTRIBUTING.md)) once per clone
-before running the verify suite or an ingest writer — it installs the two hooks that keep each
-agent inside its own corpus, without which neither is trustworthy.
+before running the verify suite or an ingest writer — it checks that the two hooks that keep each
+agent inside its own corpus are registered, without which neither is trustworthy.
 
 ### One-time setup — what `npm run setup` actually does
 
-`npm run setup` fetches **two things you did not ask for by name** into a gitignored `.sources/`:
+`npm --prefix sw-dev-kb-factory run setup` fetches **two things you did not ask for by name** into a gitignored `.sources/`:
 
 - **~250 MB** of pinned Shopware source (`.sources/shopware/<version>/`, a sparse tag-pinned git
   checkout — not a `composer install`, no PHP needed) that the code check and code-evidence lanes

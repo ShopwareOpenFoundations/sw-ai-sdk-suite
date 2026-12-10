@@ -1,0 +1,372 @@
+name: Release
+
+# Tag-driven publishing for the four units: `harness-v*`, `kb-v*`, `specs-editor-v*`,
+# `tender-tool-v*`. The tag version must equal the unit's package.json version. A version npm
+# already has ends green without publishing, so a baseline tag publishes nothing.
+#
+# There is no npm token anywhere in this repository. Publishing authenticates through OIDC
+# trusted publishing: GitHub mints a short-lived identity for this workflow, and npm accepts it
+# because each package's settings name this repository and this exact workflow file. The publish
+# steps therefore live here, not in a called workflow. Renaming this file or moving the
+# repository breaks publishing until the trusted publisher is updated to match.
+
+on:
+  push:
+    tags:
+      - 'harness-v*'
+      - 'kb-v*'
+      - 'specs-editor-v*'
+      - 'tender-tool-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve the tag to a unit
+    runs-on: ubuntu-latest
+    outputs:
+      unit: ${{ steps.resolve.outputs.unit }}
+      dir: ${{ steps.resolve.outputs.dir }}
+      package: ${{ steps.resolve.outputs.package }}
+      version: ${{ steps.resolve.outputs.version }}
+      published: ${{ steps.resolve.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Map the tag to a folder, package and version
+        id: resolve
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          case "$tag" in
+            harness-v*)      unit=harness;      dir=sw-ecosystem-agentic-harness; prefix=harness-v ;;
+            kb-v*)           unit=kb;           dir=sw-dev-kb-factory;            prefix=kb-v ;;
+            specs-editor-v*) unit=specs-editor; dir=sw-specs-editor;              prefix=specs-editor-v ;;
+            tender-tool-v*)  unit=tender-tool;  dir=sw-tender-discovery-tool;     prefix=tender-tool-v ;;
+            *) echo "::error::tag $tag matches no unit"; exit 1 ;;
+          esac
+          version="${tag#"$prefix"}"
+          pkg_version="$(node -p "require('./$dir/package.json').version")"
+          pkg="$(node -p "require('./$dir/package.json').name")"
+          if [ "$version" != "$pkg_version" ]; then
+            echo "::error::tag $tag does not match $dir/package.json version $pkg_version"
+            exit 1
+          fi
+          # `npm view` exits 0 and prints the version when it exists; E404 means it does not.
+          # Any other failure (network, registry) fails the job rather than guessing.
+          rc=0
+          out="$(npm view "$pkg@$version" version 2>&1)" || rc=$?
+          if [ "$rc" -eq 0 ] && [ "$out" = "$version" ]; then
+            published=true
+            echo "::notice::$pkg@$version is already on npm; nothing will be published"
+          elif printf '%s' "$out" | grep -q 'E404'; then
+            published=false
+          else
+            echo "::error::could not tell whether $pkg@$version is on npm: $out"
+            exit 1
+          fi
+          {
+            echo "unit=$unit"
+            echo "dir=$dir"
+            echo "package=$pkg"
+            echo "version=$version"
+            echo "published=$published"
+          } >> "$GITHUB_OUTPUT"
+
+  harness:
+    name: harness / gates and publish
+    needs: resolve
+    if: needs.resolve.outputs.unit == 'harness'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the OIDC identity npm trusts; without it, publish is not authenticated
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+
+      # Trusted publishing needs npm 11.5.1+; Node 22 ships npm 10.x.
+      - name: Ensure npm supports trusted publishing
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Generated files are in step with their source
+        run: npm run gen:check
+
+      - run: npm test
+
+      - name: The tarball carries exactly the files allow-list
+        run: node scripts/check-pack.mjs
+
+      - name: Licence metadata is complete
+        run: |
+          test -f LICENSE
+          node -e '
+            const fs = require("fs");
+            for (const path of ["package.json", "plugin.json", ".claude-plugin/plugin.json"]) {
+              const m = JSON.parse(fs.readFileSync(path, "utf8"));
+              if (m.license !== "MIT") throw new Error(path + ": license must be MIT");
+              if (!m.author) throw new Error(path + ": author is required");
+            }
+          '
+
+      - name: Every registered MCP server starts and answers
+        run: node scripts/check-mcp.mjs
+
+      - name: Publish to npm (OIDC trusted publishing)
+        if: needs.resolve.outputs.published != 'true'
+        run: |
+          for f in .npmrc "$HOME/.npmrc"; do
+            if [ -f "$f" ] && grep -q '_authToken' "$f"; then
+              echo "::error::$f sets _authToken; npm will use token auth and never attempt OIDC trusted publishing"
+              exit 1
+            fi
+          done
+          npm publish --provenance --access public
+
+  kb:
+    name: kb / gates, publish and register
+    needs: resolve
+    if: needs.resolve.outputs.unit == 'kb'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and for the MCP Registry login
+    defaults:
+      run:
+        working-directory: sw-dev-kb-factory
+    env:
+      RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Trusted publishing needs npm >= 11.5.1 and Node >= 22.14.0. Node 22 here is the release
+      # toolchain only; it is independent of the package's engines.node >= 20.
+      # No `registry-url:` on purpose: it makes setup-node write an .npmrc with
+      # `_authToken=${NODE_AUTH_TOKEN}`; with no token secret npm would attempt token auth and
+      # fail before it ever tries the OIDC exchange.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+          cache-dependency-path: sw-dev-kb-factory/package-lock.json
+
+      - name: Ensure npm supports trusted publishing
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck server
+        run: npm run typecheck
+
+      - name: Typecheck ingest
+        run: npm run typecheck:ingest
+
+      # test/coldstart.test.ts runs in non-strict mode on CI (CI=true): an over-budget cold
+      # start is a `::warning::` annotation, not a failure.
+      - name: Test
+        run: npm test
+
+      - name: Lint the platform wiki corpus
+        run: npm run wiki:lint -- --layer platform
+
+      # Builds the real tarball this release ships: staged tree, file allow-list, docs-corpus
+      # config filter and the KB_CORPUS=docs refusal probe. Run the script directly, not through
+      # `npm run`: npm prints a banner to stdout before the script's JSON.
+      - name: Pack (real pack, not --dry-run)
+        run: node scripts/pack.mjs --json --stage-out dist-stage > pack-result.json
+
+      - name: Locate the packed tarball
+        run: |
+          if ! node -e "JSON.parse(require('fs').readFileSync('pack-result.json','utf8'))" 2>/dev/null; then
+            echo "::error::pack-result.json is not valid JSON; something wrote to stdout alongside the pack result"
+            cat pack-result.json
+            exit 1
+          fi
+          tarball="$(node -p "require('./pack-result.json').tarball ?? ''")"
+          stage="$(node -p "require('./pack-result.json').stageDir ?? ''")"
+          if [ -z "$tarball" ] || [ -z "$stage" ]; then
+            echo "::error::pack did not report a tarball path and staging directory (see pack-result.json)"
+            cat pack-result.json
+            exit 1
+          fi
+          [ -f "$stage/package.json" ] || { echo "::error::staged package at $stage has no package.json"; exit 1; }
+          echo "TARBALL=$tarball" >> "$GITHUB_ENV"
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+
+      - name: Check server.json is in step with this release
+        run: |
+          name="$(node -p "require('./server.json').name")"
+          mcp="$(node -p "require('./package.json').mcpName")"
+          sver="$(node -p "require('./server.json').version")"
+          pident="$(node -p "require('./server.json').packages[0].identifier")"
+          pver="$(node -p "require('./server.json').packages[0].version")"
+          pkgname="$(node -p "require('./package.json').name")"
+          fail=0
+          [ "$name" = "$mcp" ] || { echo "::error::server.json name ($name) != package.json mcpName ($mcp)"; fail=1; }
+          [ "$sver" = "$RELEASE_VERSION" ] || { echo "::error::server.json version ($sver) != released version ($RELEASE_VERSION)"; fail=1; }
+          [ "$pver" = "$RELEASE_VERSION" ] || { echo "::error::server.json packages[0].version ($pver) != released version ($RELEASE_VERSION)"; fail=1; }
+          [ "$pident" = "$pkgname" ] || { echo "::error::server.json packages[0].identifier ($pident) != package name ($pkgname)"; fail=1; }
+          exit $fail
+
+      # Publish from the staged directory, not the .tgz path: npm documents trusted publishing
+      # for `npm publish` run in a package directory. The directory is the exact tree the
+      # verified tarball was packed from.
+      - name: Publish to npm (OIDC trusted publishing)
+        if: needs.resolve.outputs.published != 'true'
+        run: |
+          for f in .npmrc "$HOME/.npmrc"; do
+            if [ -f "$f" ] && grep -q '_authToken' "$f"; then
+              echo "::error::$f sets _authToken; npm will use token auth and never attempt OIDC trusted publishing"
+              exit 1
+            fi
+          done
+          cd "$STAGE"
+          npm publish --provenance --access public
+
+      # The MCP Registry validates that the npm version exists before it accepts the entry, and
+      # npm serves a version some seconds after `npm publish` returns. Bounded, so a genuinely
+      # missing version still fails the job.
+      - name: Wait for npm to serve this version
+        if: needs.resolve.outputs.published != 'true'
+        run: |
+          pkg="$(node -p "require('./package.json').name")"
+          url="https://registry.npmjs.org/$pkg/$RELEASE_VERSION"
+          for i in $(seq 1 60); do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = "200" ]; then
+              echo "$pkg@$RELEASE_VERSION is served by npm (after $((i*10))s)"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$pkg@$RELEASE_VERSION did not appear on npm within 10 minutes"
+          exit 1
+
+      # The MCP Registry stores metadata only and must run after the npm publish. OIDC grants the
+      # `io.github.execuro/` namespace from the token's repository owner; no secret to rotate.
+      # Not continue-on-error: a release that publishes to npm but skips the registry leaves
+      # consumers discovering a version the registry never learns about.
+      - name: Check whether the registry already lists this version
+        id: registry
+        run: |
+          name="$(node -p "require('./server.json').name")"
+          curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=$name" -o "$RUNNER_TEMP/registry.json"
+          listed="$(REGISTRY_NAME="$name" node -e '
+            const body = JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP + "/registry.json", "utf8"));
+            const hit = (body.servers || []).some((e) => {
+              const s = e.server || e;
+              return s.name === process.env.REGISTRY_NAME && s.version === process.env.RELEASE_VERSION;
+            });
+            process.stdout.write(String(hit));
+          ')"
+          echo "listed=$listed" >> "$GITHUB_OUTPUT"
+          echo "registry lists $name@$RELEASE_VERSION: $listed"
+
+      - name: Install mcp-publisher
+        if: steps.registry.outputs.listed != 'true'
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher --help >/dev/null
+
+      - name: Authenticate to the MCP Registry (OIDC)
+        if: steps.registry.outputs.listed != 'true'
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish to the MCP Registry
+        if: steps.registry.outputs.listed != 'true'
+        run: ./mcp-publisher publish
+
+      - name: Confirm the registry entry resolves
+        if: steps.registry.outputs.listed != 'true'
+        run: |
+          name="$(node -p "require('./server.json').name")"
+          # Read-after-write is eventually consistent; retry briefly.
+          for i in 1 2 3 4 5; do
+            if curl -fsS "https://registry.modelcontextprotocol.io/v0.1/servers?search=$name" | grep -q "\"$name\""; then
+              echo "registry entry for $name is live"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::the registry has no entry for $name after publishing"; exit 1
+
+  editor:
+    name: ${{ needs.resolve.outputs.unit }} / gates and publish
+    needs: resolve
+    if: needs.resolve.outputs.unit == 'specs-editor' || needs.resolve.outputs.unit == 'tender-tool'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # the OIDC identity npm trusts; without it, publish is not authenticated
+    defaults:
+      run:
+        working-directory: ${{ needs.resolve.outputs.dir }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          registry-url: "https://registry.npmjs.org"
+
+      # Trusted publishing needs npm 11.5.1+. Node 22 ships npm 10.x.
+      - name: npm new enough for trusted publishing
+        run: |
+          npm install -g npm@^11.5.1
+          npm --version
+
+      - name: Tests
+        run: node --test test/*.test.mjs
+
+      - name: The tarball carries exactly the files allow-list
+        run: node scripts/check-pack.mjs
+
+      - name: The shipped skill pins this exact version
+        run: node scripts/check-version.mjs
+
+      - name: Licence metadata is complete
+        run: |
+          test -f LICENSE
+          test -f THIRD-PARTY-NOTICES.md
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+            if (m.license !== "MIT") throw new Error("license must be MIT");
+            if (!m.author) throw new Error("author is required");
+            if (m.private) throw new Error("package.json is marked private");
+            const deps = Object.keys(m.dependencies || {});
+            if (deps.length) throw new Error("runtime dependencies are not allowed: " + deps.join(", "));
+          '
+
+      # Pack first, publish that exact file. `npm publish` on a directory would rebuild the
+      # tarball, so what shipped would not be what was just checked.
+      - name: Pack
+        id: pack
+        run: echo "tarball=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: needs.resolve.outputs.published != 'true'
+        run: npm publish "${{ steps.pack.outputs.tarball }}" --provenance --access public
+
+      - name: Summary
+        if: needs.resolve.outputs.published != 'true'
+        run: |
+          {
+            echo "### Published"
+            echo
+            echo "\`${{ needs.resolve.outputs.package }}@${{ needs.resolve.outputs.version }}\`"
+            echo
+            echo "Consumers reach it as:"
+            echo
+            echo '```'
+            echo "npx -y ${{ needs.resolve.outputs.package }}@${{ needs.resolve.outputs.version }} install-skill"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

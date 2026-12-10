@@ -430,7 +430,7 @@ npm run gen:check
 npm test                        # the full suite, zero dependencies
 node scripts/check-pack.mjs     # the tarball matches the files allow-list
 claude plugin validate .claude-plugin/plugin.json --strict
-claude plugin validate .claude-plugin/marketplace.json --strict
+claude plugin validate ../.claude-plugin/marketplace.json --strict
 claude plugin validate skills --strict
 claude plugin validate agents --strict
 ```
@@ -444,8 +444,8 @@ published tarball and never runs on a user's machine.
 
 ### The plugin manifests
 
-`plugin.json`, `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`
-are kept valid in CI although nothing reads them today. Distribution is the
+`plugin.json`, `.claude-plugin/plugin.json` and the repository root's
+`.claude-plugin/marketplace.json` are kept valid in CI although nothing reads them today. Distribution is the
 installer, not a plugin marketplace. **The marketplace manifest in this
 repository is development-only.**
 

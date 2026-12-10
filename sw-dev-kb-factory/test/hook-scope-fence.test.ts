@@ -16,8 +16,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { makeSyntheticProjectDir, packageDir } from "./helpers.js";
 
-/** This package's own hooks, under its own `.claude/hooks/` — not the host project's. */
-const HOOK_PATH = resolve(packageDir, ".claude/hooks/kb-verify-scope-fence.sh");
+/** The repository root's hooks, one level above the package — not a host project's. */
+const HOOK_PATH = resolve(packageDir, "..", ".claude/hooks/kb-verify-scope-fence.sh");
 const HOOK = existsSync(HOOK_PATH) ? HOOK_PATH : undefined;
 
 /** A synthetic surrounding project (vendor/, composer.json, docs/project-wiki/) — see helpers.ts. */
@@ -38,6 +38,7 @@ interface Call {
   file_path?: string;
   path?: string;
   command?: string;
+  env?: Record<string, string>;
 }
 
 function call(opts: Call): { denied: boolean; reason: string } {
@@ -57,7 +58,7 @@ function call(opts: Call): { denied: boolean; reason: string } {
     // KB_FACTORY_ROOT pins the factory root explicitly (as kb-factory-setup does in real use),
     // so the hook locates wiki/, ingest/, etc. from KB rather than by probing under PROJECT,
     // which is a synthetic fixture — see makeSyntheticProjectDir in ./helpers.ts.
-    env: { ...process.env, CLAUDE_PROJECT_DIR: PROJECT, KB_FACTORY_ROOT: KB },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: PROJECT, KB_FACTORY_ROOT: KB, ...opts.env },
   });
   const out = res.stdout ?? "";
   return { denied: out.includes('"permissionDecision":"deny"'), reason: out };
@@ -103,6 +104,13 @@ test("ingest writers: read their own scope, write only .cache/out", skip, () => 
   assert.equal(call({ agent_type: code, tool_name: "Read", file_path: `${KB}/.sources/shopware/6.7/src/Core/x.php` }).denied, false);
   assert.equal(call({ agent_type: code, tool_name: "Read", file_path: `${PROJECT}/vendor/shopware/core/x.php` }).denied, false);
   assert.equal(call({ agent_type: plain, tool_name: "Read", file_path: `${PROJECT}/vendor/shopware/core/x.php` }).denied, true, "the plain writer never handles codeCheck items");
+});
+
+test("KB_PROJECT_WIKI=off disables the project wiki and does not substring-match paths like offcanvas", skip, () => {
+  const env = { KB_PROJECT_WIKI: "off" };
+  const agent = "kb-discover-vanilla-batch-1";
+  assert.equal(call({ agent_type: agent, tool_name: "Read", file_path: `${PROJECT}/custom/plugins/X/offcanvas.html.twig`, env }).denied, false);
+  assert.equal(call({ agent_type: agent, tool_name: "Read", file_path: `${KB}/wiki/platform/index.md`, env }).denied, true);
 });
 
 test("a pathless Grep is denied: it would search the whole repository", skip, () => {

@@ -71,5 +71,5 @@ published tarball, and never run on a user's machine.
 
 `claude plugin validate <dir> --strict` resolves a directory to one manifest
 and returns `contents: []` on its own, so run it against all four explicit
-targets — `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`,
+targets — `.claude-plugin/plugin.json`, `../.claude-plugin/marketplace.json`,
 `skills`, `agents` — not just the directory.

@@ -7,7 +7,8 @@
   "author": "Execuro UG (haftungsbeschränkt)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/execuro/sw-dev-kb-factory.git"
+    "url": "git+https://github.com/execuro/sw-ai-sdk-suite.git",
+    "directory": "sw-dev-kb-factory"
   },
   "homepage": "https://github.com/execuro/sw-dev-kb-factory#readme",
   "bugs": {

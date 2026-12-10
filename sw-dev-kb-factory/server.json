@@ -3,8 +3,9 @@
   "name": "io.github.execuro/sw-dev-knowledge-base-mcp",
   "description": "Read-only offline MCP server over a curated Shopware developer knowledge base",
   "repository": {
-    "url": "https://github.com/execuro/sw-dev-kb-factory",
-    "source": "github"
+    "url": "https://github.com/execuro/sw-ai-sdk-suite",
+    "source": "github",
+    "subfolder": "sw-dev-kb-factory"
   },
   "version": "0.1.8",
   "packages": [

@@ -3,7 +3,9 @@
 This is the manual for the people who **build and ship** the knowledge base, not for the developers who
 query it. The product is a documentation corpus plus a small MCP server, published to npm as
 `@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp` and consumed by Claude Code, Codex and any other
-stdio MCP client. Every path below is relative to this repository's root unless stated otherwise.
+stdio MCP client. Sessions and commands run from the repository root; every path below is relative to
+`sw-dev-kb-factory/` (the factory folder) unless stated otherwise — `.claude/` is the repository root's. Run an
+npm script as `npm --prefix sw-dev-kb-factory run <script>` (written `npm run <script>` below).
 
 ## 1. What we ship
 
@@ -12,7 +14,7 @@ stdio MCP client. Every path below is relative to this repository's root unless 
 | The wiki | `wiki/platform/` | Plain Markdown, retrieval-oriented rewrite of the official developer docs (6.6, 6.7) and merchant docs. Navigable with `ls`/`grep`/`cat`; no tooling required |
 | The server | `dist/server.js` (source `src/`) | Read-only MCP server exposing four primitives over the wiki: `list_docs` ≡ `ls`, `grep_docs` ≡ `grep -rin`, `read_doc` ≡ `cat`/`sed -n`, `kb_status` ≡ probe. No ranking, no search engine, no network, no writes |
 | Corpus config | `kb.config.json` | Which corpus the server serves (`wiki` or `docs`), with its developer and merchant paths and entry points |
-| Registration | the consuming project's MCP configuration | `ShopwareDevKnowledgeBase` → the published package's `sw-dev-knowledge-base-mcp` bin (see [README.md](../README.md)), or `node dist/server.js` when working from a checkout; both Claude Code and Codex start it as a stdio server |
+| Registration | the consuming project's MCP configuration | `ShopwareDevKnowledgeBase` → the published package's `sw-dev-knowledge-base-mcp` bin (see [README.md](../README.md)), or `node sw-dev-kb-factory/dist/server.js` from the repository root; both Claude Code and Codex start it as a stdio server |
 
 Design rules that every change must keep: the wiki is path-addressed (version and doc type are
 directories — `platform/dev/6.7/…`, `platform/func/…` — never parameters); index files carry one grep-able
@@ -201,9 +203,8 @@ can no longer be evaluated.
 
 Needs `git`, Node ≥ 20, and either `jq` or Node on `PATH` for the hook's input parsing. Then:
 
-1. `chmod +x .claude/hooks/*.sh`
-2. Add to `.claude/settings.local.json` (the factory's own settings, not the host
-   project's — this is what `kb-factory-setup` writes):
+1. `chmod +x .claude/hooks/*.sh`, from the repository root.
+2. The root `.claude/settings.json` is tracked and already registers both hooks:
 
 ```json
 "hooks": {
@@ -217,14 +218,14 @@ Needs `git`, Node ≥ 20, and either `jq` or Node on `PATH` for the hook's input
 3. Verify — this must print a `"permissionDecision":"deny"` object:
 
 ```
-echo '{"tool_name":"Read","tool_input":{"file_path":"'$PWD'/.sources/docs/developer/index.md"},"agent_type":"kb-discover-fs-wiki-batch-1","cwd":"'$PWD'"}' \
+echo '{"tool_name":"Read","tool_input":{"file_path":"'$PWD'/sw-dev-kb-factory/.sources/docs/developer/index.md"},"agent_type":"kb-discover-fs-wiki-batch-1","cwd":"'$PWD'"}' \
   | CLAUDE_PROJECT_DIR=$PWD sh .claude/hooks/kb-verify-scope-fence.sh
 ```
 
-   And for the ingest writer — this must also deny (a read outside the KB and `vendor/shopware`):
+   And for the ingest writer — this must also deny (a read outside the factory folder):
 
 ```
-echo '{"tool_name":"Read","tool_input":{"file_path":"'$PWD'/composer.json"},"agent_type":"kb-factory-ingest-writer","cwd":"'$PWD'"}' \
+echo '{"tool_name":"Read","tool_input":{"file_path":"'$PWD'/README.md"},"agent_type":"kb-factory-ingest-writer","cwd":"'$PWD'"}' \
   | CLAUDE_PROJECT_DIR=$PWD sh .claude/hooks/kb-verify-scope-fence.sh
 ```
 
@@ -237,7 +238,7 @@ corpora, and a control group:
 | --- | --- | --- |
 | `fs-wiki` / `mcp-wiki` | filesystem tools / MCP tools | our wiki (`wiki/platform/`) |
 | `fs-docs` / `mcp-docs` | filesystem tools / MCP tools | the official docs clones in `.sources/docs/{developer,merchant}` |
-| `vanilla` | open web, `vendor/shopware/`, own knowledge | none — the baseline |
+| `vanilla` | open web, `.sources/shopware/`, own knowledge | none — the baseline |
 
 `vanilla` is an ordinary coding agent with no documentation support, defined by exclusion: the fence blocks
 it from our wiki, the docs clones, the MCP server and `docs/project-wiki/`. It answers the one question the
@@ -331,7 +332,7 @@ Truth hierarchy — the skill's one rule:
 
 | Rank | Source | Authority |
 | --- | --- | --- |
-| 1 | Code — `vendor/shopware/{core,storefront,administration}`; `shopware/shopware` on GitHub for 6.6 pins and for tests the dist package strips. Active functional/integration tests show real usage | **Decides.** When code and any other source disagree, code wins. If code says a method does not exist, it does not exist |
+| 1 | Code — the factory's source clone `.sources/shopware/<version>/` (`src/Core`, `src/Storefront`, `src/Administration`; the version is the case's pin, the tag is in `.sources/manifest.json`); `shopware/shopware` on GitHub for tests the clone does not carry. Active functional/integration tests show real usage | **Decides.** When code and any other source disagree, code wins. If code says a method does not exist, it does not exist |
 | 2 | User feedback — issues and PRs in `shopware/shopware` and `shopware/docs`, Stack Overflow, forum | **Decides nothing.** A signal never becomes a fact. Its only power is to force a deeper code pass on the point raised |
 | 3 | Documentation — the official clones and the live sites | **Decides nothing.** A claim becomes a fact only when code confirms it. Unconfirmed intent or business context is admitted tagged `[docs-only]`; unconfirmed behaviour is dropped |
 
@@ -339,7 +340,7 @@ Our wiki and the MCP server are forbidden to every lane — they are the system 
 from them restores the circularity being removed.
 
 Three lanes run blind and in parallel, isolated by tool grant: `kb-factory-case-evidence-code` (no web, no MCP),
-`kb-factory-case-evidence-community` (no filesystem), `kb-factory-case-evidence-docs` (no `vendor/`). Each gets only query, category, area and
+`kb-factory-case-evidence-community` (no filesystem), `kb-factory-case-evidence-docs` (no `.sources/shopware/`). Each gets only query, category, area and
 version — never the current expected answer. `kb-factory-case-evidence-reconciler` has Read and Write only and sees nothing
 but the three lane reports and the case's current expected file, so it cannot add a fourth opinion.
 

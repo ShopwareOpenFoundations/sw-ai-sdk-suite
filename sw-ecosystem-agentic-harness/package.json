@@ -7,7 +7,8 @@
   "homepage": "https://github.com/execuro/sw-ecosystem-agentic-harness#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/execuro/sw-ecosystem-agentic-harness.git"
+    "url": "git+https://github.com/execuro/sw-ai-sdk-suite.git",
+    "directory": "sw-ecosystem-agentic-harness"
   },
   "bugs": {
     "url": "https://github.com/execuro/sw-ecosystem-agentic-harness/issues"

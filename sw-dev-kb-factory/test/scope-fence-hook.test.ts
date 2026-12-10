@@ -17,7 +17,7 @@ const KB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // Independent of layout: KB_FACTORY_ROOT is passed explicitly below, so the hook never has to
 // probe for the factory root from this project directory.
 const PROJECT_ROOT = makeSyntheticProjectDir();
-const HOOK = resolve(KB_ROOT, ".claude/hooks/kb-verify-scope-fence.sh");
+const HOOK = resolve(KB_ROOT, "..", ".claude/hooks/kb-verify-scope-fence.sh");
 const HAS_BASH = (() => {
   try {
     return spawnSync("bash", ["--version"], { encoding: "utf8" }).status === 0;

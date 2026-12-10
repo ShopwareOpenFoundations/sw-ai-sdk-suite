@@ -1,0 +1,482 @@
+name: CI
+
+# One job group per unit, run only when that unit (or its root tooling) changed.
+# Publishing lives in release.yml.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Which units changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      harness: ${{ steps.filter.outputs.harness }}
+      kb: ${{ steps.filter.outputs.kb }}
+      specs-editor: ${{ steps.filter.outputs.specs-editor }}
+      tender-tool: ${{ steps.filter.outputs.tender-tool }}
+      install: ${{ steps.filter.outputs.install }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            harness:
+              - 'sw-ecosystem-agentic-harness/**'
+              - '.claude-plugin/**'
+              - '.github/workflows/ci.yml'
+            kb:
+              - 'sw-dev-kb-factory/**'
+              - '.claude/skills/kb-factory-*/**'
+              - '.claude/agents/kb-factory-*'
+              - '.claude/hooks/kb-verify-*'
+              - '.github/workflows/ci.yml'
+            specs-editor:
+              - 'sw-specs-editor/**'
+              - '.github/workflows/ci.yml'
+            tender-tool:
+              - 'sw-tender-discovery-tool/**'
+              - '.github/workflows/ci.yml'
+            install:
+              - 'sw-ecosystem-agentic-harness/**'
+              - 'sw-dev-kb-factory/**'
+              - 'sw-specs-editor/**'
+              - 'sw-tender-discovery-tool/**'
+              - '.claude/skills/ah-rewire/**'
+              - '.github/workflows/ci.yml'
+
+  # ---------------------------------------------------------------- harness
+
+  harness-validate:
+    name: harness / plugin manifests validate
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Pinned: `claude plugin validate <dir>` (bare directory form) resolves
+      # differently across CLI builds. Only the explicit-file-path form is used;
+      # content coverage for skills/agents lives in the unit's own tests
+      # (test/frontmatter.test.mjs, test/content.test.mjs).
+      - run: npm install -g @anthropic-ai/claude-code@2.1.273
+      - name: Validate the plugin manifest
+        working-directory: sw-ecosystem-agentic-harness
+        run: claude plugin validate .claude-plugin/plugin.json --strict
+      - name: Validate the marketplace manifest (repository root)
+        run: claude plugin validate .claude-plugin/marketplace.json --strict
+      - name: Root plugin.json is valid JSON and Agent Plugins 1.0
+        working-directory: sw-ecosystem-agentic-harness
+        run: |
+          node -e '
+            const m = JSON.parse(require("fs").readFileSync("plugin.json", "utf8"));
+            if (m.$schema !== "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json") {
+              throw new Error("root plugin.json must carry the Agent Plugins 1.0 $schema");
+            }
+          '
+
+  harness-generated:
+    name: harness / generated files are in step with their source
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm run gen:check
+      - name: Regenerating produces no diff
+        run: |
+          npm run gen
+          git diff --exit-code -- adapters project
+
+  harness-test:
+    name: harness / tests (node ${{ matrix.node }}, ${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  harness-pack:
+    name: harness / the published tarball installs and uninstalls
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: The tarball carries exactly the files allow-list
+        run: node scripts/check-pack.mjs
+      # Exercise what a user actually gets, not the working tree: a lifecycle
+      # script that fires on a registry install would be invisible here otherwise.
+      - name: Install from the tarball and round-trip a fixture repo
+        run: |
+          set -euo pipefail
+          npm pack --silent | tail -1 > "$RUNNER_TEMP/tarball"
+          WORK=$(mktemp -d); tar -xzf "$(cat "$RUNNER_TEMP/tarball")" -C "$WORK"
+          CLI="$WORK/package/bin/cli.mjs"
+          FIX=$(mktemp -d); mkdir -p "$FIX"/{.claude,.codex,.github,.cursor}
+          node "$CLI" status --root "$FIX" > /dev/null
+          node "$CLI" plan --root "$FIX" > /dev/null
+          # CI has no TTY and a fresh fixture has no anchor, so name the agents; --json for the machine-readable result.
+          node "$CLI" apply --yes --agent claude-code --agent codex --agent copilot --agent cursor --json --root "$FIX" > "$RUNNER_TEMP/apply.json"
+          APPLY="$RUNNER_TEMP/apply.json" node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.env.APPLY, "utf8"));
+            if (!r.ok || r.summary.failed) throw new Error("apply failed: " + JSON.stringify(r.summary));
+            if (!r.next_step) throw new Error("apply carried no next_step");
+          '
+          node "$CLI" apply --yes --json --root "$FIX" > "$RUNNER_TEMP/again.json"
+          AGAIN="$RUNNER_TEMP/again.json" node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.env.AGAIN, "utf8"));
+            if (r.summary.created || r.summary.updated) throw new Error("apply is not idempotent");
+          '
+          node "$CLI" uninstall --yes --root "$FIX" > /dev/null
+          test ! -e "$FIX/.claude/skills/sw-setup/SKILL.md"
+
+  harness-mcp-servers:
+    name: harness / registered MCP servers start and answer (advisory)
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ubuntu-latest
+    # Reaches the network (npx fetches each package fresh) and is slow, so it
+    # must not gate a PR; release.yml runs it as a hard gate.
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/check-mcp.mjs
+
+  harness-hygiene:
+    name: harness / hygiene
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw-ecosystem-agentic-harness
+    steps:
+      - uses: actions/checkout@v4
+      - name: No executable bits outside bin/ and scripts/
+        run: |
+          found=$(find . -path ./node_modules -prune -o -type f -perm -u+x -print \
+            | grep -v '^\./\(bin\|scripts\|\.git\)/' || true)
+          if [ -n "$found" ]; then echo "unexpected executables:"; echo "$found"; exit 1; fi
+      - name: Licence and notices are present
+        run: test -f LICENSE
+
+  # --------------------------------------------------------------------- kb
+
+  kb-verify:
+    name: kb / verify (node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.kb == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: sw-dev-kb-factory/package-lock.json
+
+      - name: Install dependencies
+        working-directory: sw-dev-kb-factory
+        run: npm ci
+
+      # `npm run setup` is deliberately NOT run: it fetches ~250 MB of Shopware sparse checkouts
+      # and ~1.1 GB of docs clones into .sources/, one of them a private repository this CI has
+      # no credentials for. None of the commands below touch .sources/; the code-check lane is
+      # designed to no-op when vendor/ is absent. Anything that needs .sources/ (wiki:sync,
+      # wiki:pages, wiki:guidelines, re-ingest) is a maintainer-run corpus-build step.
+      - name: Typecheck server
+        working-directory: sw-dev-kb-factory
+        run: npm run typecheck
+
+      - name: Typecheck ingest
+        working-directory: sw-dev-kb-factory
+        run: npm run typecheck:ingest
+
+      # test/coldstart.test.ts runs in non-strict mode on CI (CI=true, set by GitHub Actions):
+      # an over-budget cold start is a `::warning::` annotation, not a failure, because shared
+      # runners are systematically slower than the <300 ms budget assumes.
+      - name: Test
+        working-directory: sw-dev-kb-factory
+        run: npm test
+
+      - name: Lint the platform wiki corpus
+        working-directory: sw-dev-kb-factory
+        run: npm run wiki:lint -- --layer platform
+
+      - name: Pack dry run (tarball allow-list + corpus filter gate)
+        working-directory: sw-dev-kb-factory
+        run: npm run pack -- --dry-run
+
+      # The release packs for real and reads the tarball path out of the script's JSON. That
+      # hand-off is otherwise only exercised during a release, after the tag is pushed.
+      - name: Release hand-off (pack JSON is machine-readable)
+        working-directory: sw-dev-kb-factory
+        run: |
+          node scripts/pack.mjs --json > pack-result.json
+          node -e "JSON.parse(require('fs').readFileSync('pack-result.json','utf8'))" \
+            || { echo '::error::pack-result.json is not valid JSON'; cat pack-result.json; exit 1; }
+          tarball="$(node -p "require('./pack-result.json').tarball ?? ''")"
+          [ -n "$tarball" ] || { echo '::error::pack reported no tarball path'; cat pack-result.json; exit 1; }
+          [ -f "$tarball" ] || { echo "::error::pack reported a tarball that does not exist: $tarball"; exit 1; }
+          echo "release hand-off ok: $tarball"
+          rm -f pack-result.json
+          rm -rf dist-pack
+
+      - name: Verify-skill scripts (call-log extraction, cost arithmetic)
+        run: node --test .claude/skills/kb-factory-verify/scripts/*.test.mjs
+
+  # A genuine fresh clone does not have a populated node_modules/, a pre-built dist/, .sources/
+  # checkouts or warm ingest caches. Every one of those is a way for a test to pass in
+  # `kb-verify` and fail (or silently skip) for a first-time contributor. This job reproduces the
+  # fresh clone in a directory whose name nothing can resolve against by habit, and treats a
+  # skipped test as a failure.
+  kb-standalone:
+    name: kb / standalone fresh clone (node ${{ matrix.node }})
+    needs: changes
+    if: needs.changes.outputs.kb == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    env:
+      KB_DIR: ci-workdir/probe-7f3a/sw-dev-kb-factory
+    steps:
+      # Deliberately NOT the default checkout path, and not named after this repository or any
+      # directory that has ever enclosed it.
+      - uses: actions/checkout@v4
+        with:
+          path: ci-workdir/probe-7f3a
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: ci-workdir/probe-7f3a/sw-dev-kb-factory/package-lock.json
+
+      # dist/ is committed but deleted anyway: `npm test` rebuilds it, so leaving it would let a
+      # stale bundle answer for a broken build.
+      - name: Strip everything a fresh clone would not have
+        working-directory: ${{ env.KB_DIR }}
+        run: |
+          set -euo pipefail
+          for p in node_modules .sources .cache ingest/platform/.cache dist dist-ingest dist-pack; do
+            if [ -e "$p" ]; then echo "removing $p"; rm -rf "$p"; else echo "absent (as expected): $p"; fi
+          done
+
+      - name: Install dependencies
+        working-directory: ${{ env.KB_DIR }}
+        run: npm ci
+
+      # The full suite, in TAP, with three independent verdicts: the runner's exit code (kept
+      # meaningful by `set -o pipefail`), the TAP summary's fail/cancelled counts, and any skip.
+      # A skipped test on CI is a failure: a skip is green, so it hides forever.
+      - name: Full suite - a skip is a failure
+        working-directory: ${{ env.KB_DIR }}
+        shell: bash
+        env:
+          # Consumed by package.json's `test` script, so this runs the same command as `kb-verify`.
+          KB_TEST_REPORTER: --test-reporter=tap
+        run: |
+          set -o pipefail
+          tap="$RUNNER_TEMP/standalone-tap.txt"
+          rc=0
+          npm test 2>&1 | tee "$tap" || rc=$?
+
+          # Per-test SKIP/TODO directives (`ok 3 - name # SKIP reason`), at any nesting depth.
+          skip_lines=$(grep -cE '^[[:space:]]*(not )?ok\b.*#[[:space:]]*(SKIP|skip|TODO|todo)\b' "$tap" || true)
+          # ...and the summary counters, as an independent second opinion.
+          count() { grep -E "^[[:space:]]*# $1[[:space:]]+[0-9]+" "$tap" | awk '{ s += $NF } END { print s + 0 }'; }
+          skipped=$(count skipped); todo=$(count todo)
+          failed=$(count fail); cancelled=$(count cancelled)
+          echo "TAP summary: fail=$failed cancelled=$cancelled skipped=$skipped todo=$todo skip/todo directives=$skip_lines runner exit=$rc"
+
+          bad=0
+          if [ "$failed" -ne 0 ] || [ "$cancelled" -ne 0 ]; then
+            echo "::error::TAP reports $failed failed and $cancelled cancelled test(s). Failing on the reported counts, not only on the exit code, because a reporter pipeline can mask a non-zero status."
+            bad=1
+          fi
+          if [ "$skip_lines" -ne 0 ] || [ "$skipped" -ne 0 ] || [ "$todo" -ne 0 ]; then
+            echo "::error::$skip_lines skipped/todo test(s) (summary: skipped=$skipped todo=$todo). A SKIPPED TEST ON CI IS A FAILURE. Make the test run from a fresh clone (committed fixtures, no .sources/, no vendor/, no warm cache), or delete it; do not leave it conditional."
+            grep -nE '^[[:space:]]*(not )?ok\b.*#[[:space:]]*(SKIP|skip|TODO|todo)\b' "$tap" || true
+            bad=1
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::npm test exited $rc."
+            bad=1
+          fi
+          exit "$bad"
+
+  # ---------------------------------------------------------- specs-editor
+
+  specs-editor-test:
+    name: specs-editor / tests on node ${{ matrix.node }}
+    needs: changes
+    if: needs.changes.outputs.specs-editor == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 is the floor `engines.node` declares; the others are what people actually run.
+        node: [20, 22, 24]
+    defaults:
+      run:
+        working-directory: sw-specs-editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test test/*.test.mjs
+
+  specs-editor-package:
+    name: specs-editor / the folder is publishable
+    needs: changes
+    if: needs.changes.outputs.specs-editor == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw-specs-editor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pack matches the files allow-list
+        run: node scripts/check-pack.mjs
+      - name: The shipped skill pins this exact version
+        run: node scripts/check-version.mjs
+      - name: No runtime dependencies, no install hooks
+        run: |
+          node -e '
+            const p = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+            const deps = Object.keys(p.dependencies || {});
+            if (deps.length) throw new Error("runtime dependencies are not allowed: " + deps.join(", "));
+            for (const h of ["preinstall", "install", "postinstall", "prepare"]) {
+              if (p.scripts?.[h]) throw new Error("install-time script is not allowed: " + h);
+            }
+          '
+
+  # ----------------------------------------------------------- tender-tool
+
+  tender-tool-test:
+    name: tender-tool / tests on node ${{ matrix.node }}
+    needs: changes
+    if: needs.changes.outputs.tender-tool == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20.15 is the floor `engines.node` declares (zlib.crc32, for the xlsx write-back).
+        node: ['20.15', 22, 24]
+    defaults:
+      run:
+        working-directory: sw-tender-discovery-tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test test/*.test.mjs
+
+  tender-tool-package:
+    name: tender-tool / the folder is publishable
+    needs: changes
+    if: needs.changes.outputs.tender-tool == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw-tender-discovery-tool
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.15'
+      - name: Pack matches the files allow-list
+        run: node scripts/check-pack.mjs
+      - name: The shipped skill pins this exact version
+        run: node scripts/check-version.mjs
+      - name: No runtime dependencies, no install hooks
+        run: |
+          node -e '
+            const p = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+            const deps = Object.keys(p.dependencies || {});
+            if (deps.length) throw new Error("runtime dependencies are not allowed: " + deps.join(", "));
+            for (const h of ["preinstall", "install", "postinstall", "prepare"]) {
+              if (p.scripts?.[h]) throw new Error("install-time script is not allowed: " + h);
+            }
+          '
+
+  # ---------------------------------------------------------- install-check
+
+  install-check:
+    name: install-check / ah-rewire installs the tree into an empty folder
+    needs: changes
+    if: needs.changes.outputs.install == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ah-rewire tests
+        run: node --test .claude/skills/ah-rewire/scripts/*.test.mjs
+      - name: Install into an empty folder
+        run: |
+          set -euo pipefail
+          project="$RUNNER_TEMP/project"
+          mkdir -p "$project"
+          node .claude/skills/ah-rewire/scripts/rewire.mjs apply --target "$project"
+          compgen -G "$project/.claude/skills/sw-*/SKILL.md" > /dev/null \
+            || { echo "::error::no sw-* skills installed into $project"; exit 1; }
+          compgen -G "$project/.claude/agents/sw-*.md" > /dev/null \
+            || { echo "::error::no sw-* agents installed into $project"; exit 1; }
+          echo "installed skills: $(ls -d "$project"/.claude/skills/sw-*/ | wc -l), agents: $(ls "$project"/.claude/agents/sw-*.md | wc -l)"

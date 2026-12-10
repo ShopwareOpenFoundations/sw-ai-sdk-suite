@@ -254,47 +254,6 @@ test('AC-22: rfp-0001 (sample A) — surgical export, original hash unchanged, o
   } finally { h.cleanup(); }
 });
 
-test('AC-22: rfp-0002 (sample B) — surgical export on its own sheet, part-level diff shows only that sheet changed', () => {
-  const name = 'rfp-0002-b2b-ecommerce-smb.xlsx';
-  const real = path.join(SPECS, name);
-  if (!fs.existsSync(real)) { console.log(`  (skipped — ${name} not present)`); return; }
-  const h = host();
-  try {
-    const before = fs.readFileSync(real);
-    const beforeHash = sha256(before);
-    const sourceAbs = path.join(h.root, 'specs', name);
-    fs.writeFileSync(sourceAbs, before);
-
-    // "3.1 General": header row 5, first data row 6, ITEM=B, RATING=C, RESPONSE=D — no id column.
-    writeFitBackMap(sourceAbs, {
-      tables: [{ key: '3.1 General r5', sheet: '3.1 General', part: 'xl/worksheets/sheet4.xml',
-        headerRow: 5, firstDataRow: 6, lastDataRow: 6,
-        columns: { requirement: 'B', compliance: 'C', comment: 'D' },
-        tokens: { coverage: { OOTB: 'x', Configuration: 'x', Extension: 'x', ISV: 'x', Custom: 'x', '—': 'x' } } }],
-      items: { 'ITM-01': { table: '3.1 General r5', sheet: '3.1 General', row: 6 } },
-    });
-    const doc = path.join(h.root, 'specs', `${path.basename(name, '.xlsx')}-analysis.md`);
-    const sourceHash = sha256(fs.readFileSync(sourceAbs));
-    fs.writeFileSync(doc, buildAnalysisDoc({
-      slug: path.basename(name, '.xlsx'), sourceFile: name, sourceHash,
-      groups: [{ tab: 'Functional', topic: 'General', items: [
-        item({ id: 'ITM-01', requirement: 'Is your software designed for B2B market requirements?', coverage: 'OOTB', clientResponse: 'Yes.' }),
-      ] }],
-    }), 'utf8');
-
-    const result = exportWorkbook(doc, {});
-    assert.equal(result.written, 1);
-
-    assert.equal(sha256(fs.readFileSync(real)), beforeHash);
-    assert.equal(sha256(fs.readFileSync(sourceAbs)), beforeHash);
-
-    const diff = diffWorkbooks(before, fs.readFileSync(result.file));
-    const unexpected = diff.changed.filter(n => n !== 'xl/workbook.xml' && !/^xl\/worksheets\/sheet\d+\.xml$/.test(n));
-    assert.deepEqual(unexpected, []);
-    assert.deepEqual(diff.changed.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)), ['xl/worksheets/sheet4.xml']);
-  } finally { h.cleanup(); }
-});
-
 // ---------------------------------------------------------------- AC-23 / AC-24 (assumptions)
 
 test('AC-23: a mapped assumptions column gets the bullets; the Response cell is the Client Response only', () => {

@@ -18,7 +18,7 @@ export const COVERAGE_KEYS = ['OOTB', 'Configuration', 'Extension', 'ISV', 'Cust
 const VENDOR_RE = /^(vendor|bidder|supplier|anbieter|antwort|lieferant)\b/i;
 const ID_HEADER_RE = /^(id|#|nr\.?|no\.?|ref|position|pos\.?)$/i;
 // A bare (no "Vendor:"/"Bidder:" prefix) "Rating" or "Response" column is itself the vendor's
-// answer slot in a client template that never names a vendor at all (rfp-0002 sample: "ITEM /
+// answer slot in a client template that never names a vendor at all (a client template sample: "ITEM /
 // RATING / RESPONSE / NOTES"). Its presence is the signal that this row is a header at all
 // (findHeaderRow) and that a bare "Notes" alongside it is also an answer column, not the
 // client's own acceptance notes.
@@ -158,7 +158,7 @@ export function distinctColumnValues(rows, col, firstDataRow, lastDataRow, limit
 /**
  * A small numeric-key/short-label list printed somewhere on the sheet — the compliance column's
  * token source (RC-4) when the column itself has no dropdown and no filled cells yet, because the
- * client shipped an unanswered template (rfp-0002 sample: a 0-4 "RATING"/"VENDOR SCORE" legend in
+ * client shipped an unanswered template (a client template sample: a 0-4 "RATING"/"VENDOR SCORE" legend in
  * two columns beside the table). Returns `{ key, label }` entries in ascending key order, or `[]`
  * — the numeric key is what a numeric-key legend's own formulas (e.g. `=SUM`) expect the
  * compliance cell to hold, not the label text (T2).
@@ -241,7 +241,7 @@ function roleForHeader(text, { bareAnswersAllowed = false } = {}) {
     return 'context';                       // a vendor column we have no answer for
   }
   // A template with no "Vendor:"/"Bidder:" prefix at all, where "Rating"/"Response" bare are
-  // themselves the answer slots (rfp-0002 sample) — only once that shape is established for the
+  // themselves the answer slots (a client template sample) — only once that shape is established for the
   // row (BARE_ANSWER_TRIGGER_RE matched somewhere in it), so a client's own unrelated "Notes"
   // column elsewhere is not swept up (see "a table with ids but no vendor columns is context").
   if (bareAnswersAllowed) {
@@ -345,7 +345,7 @@ function buildBlock(sheet, rows, headerRow, boundaryRow) {
   }
   // RC-4: an answer column with no dropdown and nothing filled in yet (an unanswered vendor
   // template) still names its tokens somewhere on the sheet — a small key/label legend printed
-  // beside the table (defect D, rfp-0002 sample).
+  // beside the table (defect D, a client template sample).
   if (columns.compliance && (!tokens.compliance || !tokens.compliance.length)) {
     const legend = findLegend(rows);
     if (legend.length) {

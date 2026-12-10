@@ -1,0 +1,55 @@
+{
+  "schema": 2,
+  "units": {
+    "harness": {
+      "path": "sw-ecosystem-agentic-harness",
+      "package": "@execuro-sw-ecosystem/sw-ecosystem-agentic-harness",
+      "cli": "bin/cli.mjs",
+      "install": { "kind": "harness-apply", "args": ["apply", "--yes", "--agent", "claude-code", "--agent", "codex", "--agent", "cursor", "--agent", "copilot"] },
+      "targets": [
+        { "from": "skills", "to": ".claude/skills" },
+        { "from": "skills", "to": ".agents/skills" },
+        { "from": "skills", "to": ".github/skills" },
+        { "from": "agents", "to": ".claude/agents" },
+        { "from": "adapters/codex", "to": ".codex/agents" },
+        { "from": "adapters/copilot", "to": ".github/agents" }
+      ],
+      "lock": "var/sw-ai-sdk/harness.lock.json",
+      "mcpServers": "project/config/mcp-servers.json"
+    },
+    "kb": {
+      "path": "sw-dev-kb-factory",
+      "package": "@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp",
+      "cli": "dist/server.js",
+      "mcp": {
+        "name": "ShopwareDevKnowledgeBase",
+        "args": ["--project-wiki", "docs/project-wiki"],
+        "files": [
+          { "file": ".mcp.json", "key": "mcpServers", "form": "claude" },
+          { "file": ".cursor/mcp.json", "key": "mcpServers", "form": "absolute" },
+          { "file": ".vscode/mcp.json", "key": "servers", "form": "absolute" },
+          { "file": ".codex/config.toml", "key": "mcp_servers", "form": "toml" }
+        ]
+      },
+      "src": "src",
+      "buildHint": "npm run build"
+    },
+    "specs-editor": {
+      "path": "sw-specs-editor",
+      "package": "@execuro-sw-ecosystem/sw-specs-editor",
+      "cli": "bin/cli.mjs",
+      "install": { "kind": "install-skill", "args": ["install-skill", "--target", ".claude/skills"] },
+      "skills": ["sw-specs-editor"]
+    },
+    "tender-tool": {
+      "path": "sw-tender-discovery-tool",
+      "package": "@execuro-sw-ecosystem/sw-tender-discovery-tool",
+      "cli": "bin/cli.mjs",
+      "install": { "kind": "install-skill", "args": ["install-skill", "--target", ".claude/skills"] },
+      "skills": ["sw-tender-discovery-tool"]
+    }
+  },
+  "overrideScope": [".claude/skills/sw-*/**", ".agents/skills/sw-*/**", ".github/skills/sw-*/**", ".claude/agents/sw-*.md", ".codex/agents/sw-*.toml", ".github/agents/sw-*.agent.md"],
+  "overrideNote": "> **Local dev override:** this copy runs the unit folders of the SDK repository instead of the published npm packages. Re-run the `ah-rewire` skill after changing a unit; the installer and `sw-setup` report this file as drift here, by design.",
+  "rootReferences": [".claude/skills/ah-*/SKILL.md", ".claude/skills/ah-*/reference/**", ".claude/agents/ah-*.md", "README.md", "AGENTS.md"]
+}

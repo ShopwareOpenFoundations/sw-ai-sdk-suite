@@ -153,8 +153,9 @@ export function createPaths(opts: { root?: string; env?: Env; overrides?: PathOv
 
     reportsRoot() {
       return pick("reportsRoot", "KB_REPORTS_ROOT", ov.reports, () => ({
-        path: resolve(root, ".claude", "skills", "kb-factory-verify", "reports"),
-        explicit: false,
+        // The skill lives at the repository root, one level above the factory.
+        path: resolve(root, "..", ".claude", "skills", "kb-factory-verify", "reports"),
+        explicit: true,
       })).path;
     },
 

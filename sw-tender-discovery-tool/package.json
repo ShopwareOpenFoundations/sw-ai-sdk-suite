@@ -6,7 +6,8 @@
   "author": "Execuro UG (haftungsbeschränkt)",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/execuro/sw-tender-discovery-tool.git"
+    "url": "git+https://github.com/execuro/sw-ai-sdk-suite.git",
+    "directory": "sw-tender-discovery-tool"
   },
   "homepage": "https://github.com/execuro/sw-tender-discovery-tool#readme",
   "bugs": {

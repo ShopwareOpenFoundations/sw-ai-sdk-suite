@@ -12,18 +12,17 @@ export const packageDir = resolve(here, "..");
 export const serverPath = resolve(packageDir, "dist", "server.js");
 
 /**
- * A throwaway "surrounding project" for tests that spawn `.claude/hooks/kb-verify-scope-fence.sh`
+ * A throwaway "surrounding project" for tests that spawn the repository root's `.claude/hooks/kb-verify-scope-fence.sh`
  * as `CLAUDE_PROJECT_DIR`, with a real `vendor/shopware/`, `vendor/shopwareX/`, `composer.json`
  * and `docs/project-wiki/` on disk.
  *
- * Deliberately NOT derived from the real checkout layout (nested vs. standalone): callers also
+ * Deliberately NOT derived from the real checkout layout: callers also
  * pass `KB_FACTORY_ROOT=<packageDir>` explicitly to the hook, the same override
  * `kb-factory-setup` writes in real use (see `.claude/hooks/kb-verify-roots.sh`), so the hook
  * never has to probe for the factory root. That leaves this project directory free to be a
  * plain synthetic fixture — same shape, same assertions, on every machine and in every layout —
- * rather than something that has to coincide with `packageDir`'s real ancestry (which collapses
- * to `packageDir` itself in a standalone checkout, making "vendor/shopware is outside the
- * factory" unprovable).
+ * rather than something that has to coincide with `packageDir`'s real ancestry (a fixture that
+ * did would make "vendor/shopware is outside the factory" unprovable).
  */
 export function makeSyntheticProjectDir(): string {
   const dir = mkdtempSync(join(tmpdir(), "kb-verify-project-"));
