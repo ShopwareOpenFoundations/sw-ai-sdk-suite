@@ -59,6 +59,7 @@ function plant(root, editors = editorSkills(PROJECT_DIRS), state = STATE_FILES) 
 
 
 const SYMLINKS = process.platform === 'win32' ? { skip: 'symlinks need privileges on Windows' } : {};
+const POSIX_ONLY = process.platform === 'win32' ? { skip: 'lstat below a file reports ENOENT, not ENOTDIR, on Windows' } : {};
 const SKILL = '.claude/skills/sw-setup/SKILL.md';
 
 test('a full uninstall removes the editor note, the anchor and var/sw-ai-sdk', () => {
@@ -249,7 +250,7 @@ test('a config file that is no longer valid JSON is kept and listed as not rewri
   } finally { cleanup(root); }
 });
 
-test('an error keeps only the failed entries in the lock, and a re-run finishes', () => {
+test('an error keeps only the failed entries in the lock, and a re-run finishes', POSIX_ONLY, () => {
   const root = shopwareRepo({ dirs: ['.claude'] });
   try {
     install(root, ['--agent', 'claude-code']);
