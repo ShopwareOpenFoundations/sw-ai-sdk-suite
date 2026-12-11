@@ -1,0 +1,65 @@
+{
+  "name": "@shopware-ag/sw-agentic-harness",
+  "version": "0.1.18",
+  "description": "Shopware 6 agentic harness: sw-* skills and sub-agents, plus an installer that writes them into Claude Code, Codex, GitHub Copilot and Cursor.",
+  "license": "MIT",
+  "author": "ShopwareOpenFoundations",
+  "homepage": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/tree/master/sw-agentic-harness#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite.git",
+    "directory": "sw-agentic-harness"
+  },
+  "bugs": {
+    "url": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/issues"
+  },
+  "keywords": [
+    "shopware",
+    "agentic",
+    "claude-code",
+    "codex",
+    "copilot",
+    "cursor",
+    "skills",
+    "subagents"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.15"
+  },
+  "bin": {
+    "sw-agentic-harness": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "agents/",
+    "skills/",
+    "adapters/",
+    "project/",
+    "sw-specs-editor/bin/",
+    "sw-specs-editor/lib/",
+    "sw-specs-editor/page/",
+    "sw-tender-discovery-tool/bin/",
+    "sw-tender-discovery-tool/lib/",
+    "sw-tender-discovery-tool/page/",
+    "third-party/",
+    "plugin.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "scripts": {
+    "gen": "node scripts/gen-codex-agents.mjs && node scripts/gen-copilot-agents.mjs && node scripts/gen-routing.mjs",
+    "gen:check": "node scripts/gen-codex-agents.mjs --check && node scripts/gen-copilot-agents.mjs --check && node scripts/gen-routing.mjs --check",
+    "test": "node scripts/run-tests.mjs",
+    "test:installed": "node scripts/run-installed-tests.mjs",
+    "check:mcp": "node scripts/check-mcp.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

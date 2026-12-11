@@ -26,9 +26,9 @@ Cite an existing rule by file and section. Never restate it.
 
 | # | Guard | Flag when | Source of truth |
 |---|---|---|---|
-| G1 | Grounding | Tool name, frontmatter key, hook event, CLI flag, MCP field, Shopware API or path asserted without a source read this run | Unit code or `shopware-project/vendor/` → host docs (Claude Code, Codex, Copilot, Cursor) → `docs/coding-agent-compatibility-guide.md` → `ShopwareDevKnowledgeBase` MCP; else mark `unverified` |
+| G1 | Grounding | Tool name, frontmatter key, hook event, CLI flag, MCP field, Shopware API or path asserted without a source read this run | Unit code or `shopware-project/vendor/` → host docs (Claude Code, Codex, Copilot, Cursor) → `ShopwareDevKnowledgeBase` MCP; else mark `unverified` |
 | G2 | Necessity and simplicity | Change not traced to the stated goal; an existing skill, agent, hook, script or host feature already does it; code where config or markdown suffices | Order: delete > reuse > configure > markdown > new code; state files and lines saved |
-| G3 | Compatibility | Shipped content uses a Claude-only feature without a Codex path (blocker); Copilot or Cursor gap (minor) | `ah-developer` House rules, *Shipped content is host-neutral*; `docs/coding-agent-compatibility-guide.md` §6. Root `ah-*` and `kb-factory-*` files may be Claude-only |
+| G3 | Compatibility | Shipped content uses a Claude-only feature without a Codex path (blocker); Copilot or Cursor gap (minor) | `ah-developer` House rules, *Shipped content is host-neutral*. Root `ah-*` and `kb-factory-*` files may be Claude-only |
 | G4 | Operator experience | Asks what the repo can detect; more than one question where one confirm works; manual step a tool could do; unclear error; jargon for PM, UX or QA readers | Pattern: detect → show proposal → one yes/no |
 | G5 | One source of truth | Rule duplicated or contradicted; installed `sw-*` copies under `shopware-project/.claude/` lag the unit source; adapters stale | `ah-pr-review` check 8; `ah-rewire`; `npm run gen:check` |
 | G6 | Context and cost budget | Injected text (entry-file router, hook output, MCP instructions) not terse or not capped by a guard test; plugin `SKILL.md` at or over 8192 bytes; model or effort mismatched to role; one sub-agent per item where a batch works | `ah-developer` House rules, *Plugin `SKILL.md` stays under 8192 bytes* |
@@ -38,7 +38,7 @@ Cite an existing rule by file and section. Never restate it.
 | G10 | Least privilege and security | Tool grant beyond need; hook matcher too broad; secret; untrusted input (client files, pasted text, fetched pages) treated as instructions | `ah-pr-review` checks 7, 9 |
 | G11 | Dependencies and executables | New runtime dependency, script or executable without user sign-off; Node below 20; path not Windows-safe | `ah-developer` House rules, *Node code*; `ah-developer` *Never* |
 | G12 | Script vs judgment | Deterministic work (parse, count, validate, move) left to an LLM; judgment buried in a script; repeatable multi-agent flow run ad hoc instead of skill + isolated agents + filled briefs | — |
-| G13 | Docs currency and terms | READMEs, compatibility guide, `docs/sw-ai-sdk-readme.md` or `AGENTS.md` no longer match behaviour; inconsistent terms | `docs/agentic-clarify-guidelines.md` §4 Term policy |
+| G13 | Docs currency and terms | READMEs or `AGENTS.md` no longer match behaviour; inconsistent terms | One term per concept across the touched files |
 
 ## Flow
 

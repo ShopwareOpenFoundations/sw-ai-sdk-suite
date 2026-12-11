@@ -1,0 +1,18 @@
+{
+  "servers": [
+    {
+      "name": "playwright",
+      "package": "@playwright/mcp@latest",
+      "args": ["-y", "@playwright/mcp@latest"],
+      "tracksLatestBecause": "a browser driver ships stale if pinned"
+    },
+    {
+      "name": "ShopwareDevKnowledgeBase",
+      "package": "@shopware-ag/sw-dev-knowledge-base-mcp@latest",
+      "args": ["-y", "@shopware-ag/sw-dev-knowledge-base-mcp@latest"],
+      "projectWikiFlag": "--project-wiki",
+      "projectWikiDefault": "docs/project-wiki",
+      "tracksLatestBecause": "a documentation corpus ships stale if pinned"
+    }
+  ]
+}

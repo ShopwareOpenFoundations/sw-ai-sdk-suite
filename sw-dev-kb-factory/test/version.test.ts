@@ -64,3 +64,26 @@ test("server.json satisfies the registry schema's field constraints", () => {
   assert.ok(srv.version.length <= 255, "server.json version must be at most 255 characters");
   assert.ok(srv.packages.every((e) => e.version.length >= 1), "every package entry needs a version");
 });
+
+test("registry name and npm scope are the published identity, in this exact case", () => {
+  // `mcp-publisher login github-oidc` grants `io.github.<repository_owner>/*` with the owner's
+  // case kept, and the registry matches the name against it case-sensitively.
+  const pkg = JSON.parse(readFileSync(resolve(packageDir, "package.json"), "utf8")) as { name: string; mcpName: string };
+  const srv = JSON.parse(readFileSync(resolve(packageDir, "server.json"), "utf8")) as { name: string };
+  assert.equal(pkg.mcpName, "io.github.ShopwareOpenFoundations/sw-dev-knowledge-base-mcp");
+  assert.equal(srv.name, pkg.mcpName);
+  assert.equal(pkg.name, "@shopware-ag/sw-dev-knowledge-base-mcp");
+});
+
+test("release.yml publishes to npm before the registry, with a pinned mcp-publisher and OIDC", () => {
+  const wf = readFileSync(resolve(packageDir, "..", ".github", "workflows", "release.yml"), "utf8");
+  const kb = wf.slice(wf.indexOf("\n  kb:"));
+  assert.match(kb, /id-token: write/);
+  assert.match(kb, /MCP_PUBLISHER_VERSION: v\d+\.\d+\.\d+/, "mcp-publisher must be pinned to one version");
+  assert.doesNotMatch(kb, /releases\/latest\/download/);
+  const at = (needle: string) => kb.indexOf(needle);
+  assert.ok(at("mcp-publisher validate") > -1, "release runs mcp-publisher validate");
+  assert.ok(at("npm publish --provenance") > -1);
+  assert.ok(at("npm publish --provenance") < at("mcp-publisher login github-oidc"), "npm publish comes before the registry login");
+  assert.ok(at("mcp-publisher login github-oidc") < at("mcp-publisher publish"));
+});

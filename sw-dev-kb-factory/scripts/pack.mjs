@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Packs `@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp` for publication.
+ * Packs `@shopware-ag/sw-dev-knowledge-base-mcp` for publication.
  *
  * Packs from a STAGING directory rather than the repository, which is what makes two release
  * requirements satisfiable at once: "npm pack --dry-run ships exactly the allow-list below" and

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // ah-rewire — install the SW AI SDK units of this repository into a Shopware project.
 //
-//   discover  what the four unit folders at the repository root look like right now (read-only)
+//   discover  what the two unit folders at the repository root look like right now (read-only)
 //   check     discover vs reference/wiring.json — one line per difference
 //   apply     install every unit into --target through its own installer, rewrite the
-//             installed copies to run the unit CLIs, point the KB MCP entries at the bundle
+//             installed copies to run the unit CLIs, point the KB MCP entries at the bundle,
+//             copy the fixtures into the target's specs/
 //   status    every unit against what is installed in --target
 //
 // The wiring file is the only thing this script knows about the units. When check
@@ -19,9 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_WIRING = path.join(HERE, '..', 'reference', 'wiring.json');
-const PKG_SCOPE = '@execuro-sw-ecosystem/';
+const PKG_SCOPE = '@shopware-ag/';
 const DEFAULT_TARGET = 'shopware-project';
-const NPX_RE = /npx -y (@execuro-sw-ecosystem\/[a-z0-9-]+)@[\w.^~-]+/g;
+const NPX_RE = /npx -y (@shopware-ag\/[a-z0-9-]+)@[\w.^~-]+/g;
 const LOCK_HASH_RE = /^sha256:/;
 const NON_BLOCKING = new Set(['kb-dist-stale', 'dangling-reference']);
 const PATH_MODES = ['auto', 'relative', 'absolute'];
@@ -132,7 +133,8 @@ function npxPackages(files) {
 function referencesIn(sdk, wiring, files) {
   const folders = Object.values(wiring.units).map((u) => u.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!folders.length) return [];
-  const re = new RegExp(`(?<![\\w.-])(?:${folders.join('|')})/[A-Za-z0-9_][A-Za-z0-9_./-]*`, 'g');
+  // A unit folder only counts at the start of a path: a `/` before it (`skills/<name>/…`) means it is nested.
+  const re = new RegExp(`(?<![\\w./-])(?:${folders.join('|')})/[A-Za-z0-9_][A-Za-z0-9_./-]*`, 'g');
   const out = [];
   for (const f of files) {
     const t = readText(f);
@@ -197,10 +199,6 @@ export function check(ctx, wiring, disc = discover(ctx, wiring)) {
       const verb = w.install.args[0];
       if (o.usage !== null && !o.usage.includes(verb)) add('install-command-gone', id, `the CLI's usage no longer lists \`${verb}\``, { expected: verb });
     }
-    if (w.skills) {
-      const same = w.skills.length === o.skills.length && w.skills.every((s) => o.skills.includes(s));
-      if (!same) add('skill-set-changed', id, `skills/ holds ${o.skills.join(', ') || '(none)'}, wiring says ${w.skills.join(', ')}`, { observed: o.skills, expected: w.skills });
-    }
     if (w.mcp) {
       const harness = Object.values(wiring.units).find((u) => u.mcpServers);
       const servers = harness ? disc.units[harness.path]?.mcpServers : null;
@@ -212,6 +210,9 @@ export function check(ctx, wiring, disc = discover(ctx, wiring)) {
       }
       if (o.distStale) add('kb-dist-stale', id, `${w.path}/${w.src ?? 'src'} is newer than ${w.cli} — run \`${w.buildHint ?? 'npm run build'}\` in ${w.path}/`);
     }
+  }
+  if (wiring.fixtures && !exists(path.join(ctx.sdk, wiring.fixtures.from))) {
+    add('fixtures-missing', null, `${wiring.fixtures.from}/ is not in the repository root — restore it from git (\`git status\`)`);
   }
   for (const rel of Object.keys(disc.units)) {
     if (!known.has(rel)) add('unit-unknown', null, `${rel}/ is a unit folder with no wiring entry (${disc.units[rel].package ?? 'unnamed'})`, { observed: rel });
@@ -229,11 +230,15 @@ export function check(ctx, wiring, disc = discover(ctx, wiring)) {
 
 // ------------------------------------------------------------------ overrides
 
-/** Every `npx -y <package>@<version>` → `node <path>/<cli>` for the units that have a CLI. */
+/**
+ * Every `npx -y <package>@<version>` → `node <path>/<cli>` for the units that have a CLI. A unit's
+ * `placeholder` is what its source files carry where its installer writes `<package>@<version>`.
+ */
 export function rewrite(text, wiring, ctx) {
   let out = text;
   for (const u of Object.values(wiring.units)) {
     if (!u.cli) continue;
+    if (u.placeholder) out = out.replaceAll(`npx -y ${u.placeholder}`, () => `node ${ctx.ref(u)}/${u.cli}`);
     const re = new RegExp(`npx -y ${u.package.replace(/[/@.-]/g, '\\$&')}@[\\w.^~-]+`, 'g');
     out = out.replace(re, () => `node ${ctx.ref(u)}/${u.cli}`);
   }
@@ -248,6 +253,17 @@ export function withNote(text, note) {
   if (i < 0) return text;
   lines.splice(i + 1, 0, '', note);
   return lines.join('\n');
+}
+
+/** The bytes the installer writes for a source file: each unit's placeholder becomes its `<package>@<version>`. */
+function shipped(text, wiring, ctx) {
+  let out = text;
+  for (const u of Object.values(wiring.units)) {
+    if (!u.placeholder) continue;
+    const version = readJson(path.join(ctx.sdk, u.path, 'package.json'))?.version ?? '';
+    out = out.replaceAll(u.placeholder, `${u.package}@${version}`);
+  }
+  return out;
 }
 
 function expected(text, file, wiring, ctx) {
@@ -275,9 +291,9 @@ function kbEntry(w, ctx) {
   return { type: 'stdio', command: 'sh', args: ['-c', `cd "$CLAUDE_PROJECT_DIR" 2>/dev/null; exec node "${ctx.ref(w)}/${w.cli}" ${w.mcp.args[0]} ${w.mcp.args[1]}`] };
 }
 
-/** Other hosts start servers from a cwd this skill does not control: absolute bundle and wiki paths. */
+/** Other hosts start servers from a cwd this skill does not control: an absolute bundle path; the wiki stays project-relative, as the installer writes it. */
 function kbAbsolute(w, ctx) {
-  return { bundle: posix(path.join(ctx.sdk, w.path, w.cli)), wiki: posix(path.join(ctx.root, w.mcp.args[1])) };
+  return { bundle: posix(path.join(ctx.sdk, w.path, w.cli)), wiki: w.mcp.args[1] };
 }
 
 function kbJsonEntry(w, ctx) {
@@ -301,10 +317,6 @@ function scopeFiles(ctx, wiring) {
   return (wiring.overrideScope ?? []).flatMap((p) => expandScope(ctx.root, p));
 }
 
-function installTargetDir(u) {
-  return u.install?.kind === 'install-skill' ? u.install.args[u.install.args.indexOf('--target') + 1] : null;
-}
-
 /** Every installed path the current units account for. */
 function expectedTargets(ctx, wiring) {
   const set = new Set();
@@ -313,8 +325,6 @@ function expectedTargets(ctx, wiring) {
       const srcRoot = path.join(ctx.sdk, u.path, from);
       for (const f of walkFiles(srcRoot)) set.add(posix(path.join(to, path.relative(srcRoot, f))));
     }
-    const targetDir = installTargetDir(u);
-    if (targetDir) for (const s of u.skills ?? []) set.add(posix(path.join(targetDir, s, 'SKILL.md')));
   }
   return set;
 }
@@ -325,8 +335,6 @@ function stopDirs(wiring) {
   const addAll = (d) => { const parts = d.split('/'); for (let i = 1; i <= parts.length; i++) stops.add(parts.slice(0, i).join('/')); };
   for (const u of Object.values(wiring.units)) {
     for (const { to } of targetsOf(u)) addAll(to);
-    const t = installTargetDir(u);
-    if (t) addAll(t);
   }
   return stops;
 }
@@ -403,15 +411,6 @@ function run(cmd, args, cwd) {
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-function parseLines(text) {
-  const o = {};
-  for (const line of text.split('\n')) {
-    const m = line.match(/^([a-z_]+): (.*)$/);
-    if (m && !(m[1] in o)) o[m[1]] = m[2];
-  }
-  return o;
-}
-
 /** Point every host's KB registration at the unit bundle; returns the files changed. */
 function wireKb(ctx, wiring, kb, result) {
   for (const f of kb.mcp.files ?? []) {
@@ -446,9 +445,26 @@ function wireKb(ctx, wiring, kb, result) {
   }
 }
 
+/** Copies every file under `wiring.fixtures.from` into `<root>/<to>`, replacing older copies; other files there stay. */
+function copyFixtures(ctx, wiring, { dryRun }) {
+  const f = wiring.fixtures;
+  if (!f) return [];
+  const srcRoot = path.join(ctx.sdk, f.from);
+  const copied = [];
+  for (const file of walkFiles(srcRoot)) {
+    const rel = posix(path.join(f.to, path.relative(srcRoot, file)));
+    if (!dryRun) {
+      fs.mkdirSync(path.dirname(path.join(ctx.root, rel)), { recursive: true });
+      fs.copyFileSync(file, path.join(ctx.root, rel));
+    }
+    copied.push(rel);
+  }
+  return copied;
+}
+
 export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
   const { root, sdk } = ctx;
-  const result = { ok: true, dryRun, target: root, paths: ctx.mode, units: {}, cleared: [], inSync: [], drift: [], pruned: [], strays: [], overridden: [], notes: [], errors: [] };
+  const result = { ok: true, dryRun, target: root, paths: ctx.mode, units: {}, cleared: [], inSync: [], drift: [], pruned: [], strays: [], overridden: [], fixtures: [], notes: [], errors: [] };
   const diffs = check(ctx, wiring);
   const blocking = diffs.filter((d) => !NON_BLOCKING.has(d.kind));
   result.notes.push(...diffs.filter((d) => NON_BLOCKING.has(d.kind)).map((d) => d.detail));
@@ -475,21 +491,10 @@ export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
         const entry = lock?.files?.[rel];
         if (entry?.hash && sha256(cur) === entry.hash.replace(LOCK_HASH_RE, '')) continue;
         const src = readText(f);
-        if (cur === expected(src, rel, wiring, ctx) && cur !== src) { result.inSync.push(rel); continue; }
-        if (cur === src || isOverridden(cur, wiring, ctx)) toDelete.push(rel); else result.drift.push(rel);
+        const sh = shipped(src, wiring, ctx);
+        if (cur === expected(src, rel, wiring, ctx) && cur !== sh) { result.inSync.push(rel); continue; }
+        if (cur === sh || isOverridden(cur, wiring, ctx)) toDelete.push(rel); else result.drift.push(rel);
       }
-    }
-  }
-  for (const [, u] of Object.entries(wiring.units)) {
-    if (u.install?.kind !== 'install-skill') continue;
-    const targetDir = installTargetDir(u);
-    for (const skill of u.skills ?? []) {
-      const rel = posix(path.join(targetDir, skill, 'SKILL.md'));
-      const cur = readText(path.join(root, rel));
-      const src = readText(path.join(sdk, u.path, 'skills', skill, 'SKILL.md'));
-      if (cur === null || cur === src) continue;
-      if (cur === expected(src, rel, wiring, ctx)) { result.inSync.push(rel); continue; }
-      if (isOverridden(cur, wiring, ctx)) toDelete.push(rel); else result.drift.push(rel);
     }
   }
   // What no unit ships any more: ours goes, unknown origin needs --force.
@@ -507,6 +512,7 @@ export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
   result.cleared = toDelete;
   const removed = new Set([...orphans.pruned, ...(force ? orphans.strays : [])]);
   if (dryRun) {
+    result.fixtures = copyFixtures(ctx, wiring, { dryRun });
     result.next_step = 'dry run — nothing written; re-run without --dry-run';
     return { code: EXIT_OK, result };
   }
@@ -516,7 +522,7 @@ export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
     fs.rmSync(path.join(root, rel), { force: true });
     pruneEmptyDirs(root, rel, stops);
   }
-  // The installer keeps its lock under var/ when the project has one; a Shopware project always does.
+  // A Shopware project always has a var/.
   fs.mkdirSync(path.join(root, 'var'), { recursive: true });
 
   // 2. Install every unit through its own installer.
@@ -551,30 +557,6 @@ export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
       summary.drift = Math.max(0, (summary.drift ?? 0) - own);
       unit.detail = { ...summary, overridden: own };
       unit.result = summariseHarness(summary) + (own ? ` / overridden ${own}` : '');
-    } else if (u.install.kind === 'install-skill') {
-      const targetDir = installTargetDir(u);
-      const rels = (u.skills ?? []).map((skill) => posix(path.join(targetDir, skill, 'SKILL.md')));
-      if (rels.length && rels.every((rel) => result.inSync.includes(rel))) {
-        unit.result = `unchanged / overridden ${rels.length}`;
-        unit.detail = { overridden: rels.length };
-        continue;
-      }
-      const r = run(process.execPath, [cli, ...u.install.args, '--root', root], root);
-      const lines = parseLines(r.stdout);
-      if (r.status !== 0) {
-        result.ok = false;
-        result.errors.push(`${id}: install-skill failed (exit ${r.status}) ${r.stderr.trim().split('\n').pop() ?? ''}`.trim());
-        unit.result = 'failed';
-        continue;
-      }
-      if (/different copy/i.test(lines.next_step ?? '')) {
-        result.ok = false;
-        result.errors.push(`${id}: ${lines.skill ?? 'the skill'} is a different copy — port the edit or re-run with --force`);
-        unit.result = 'drift';
-        continue;
-      }
-      unit.result = lines.changed === 'true' ? 'installed' : 'unchanged';
-      unit.detail = { skill: lines.skill ?? null };
     }
   }
 
@@ -588,6 +570,9 @@ export function apply(ctx, wiring, { force = false, dryRun = false } = {}) {
       result.overridden.push(posix(path.relative(root, file)));
     }
   }
+
+  // 3b. The fixtures, next to the harness install.
+  result.fixtures = copyFixtures(ctx, wiring, { dryRun });
 
   // 4. Point every host's KB entry at the unit bundle.
   if (kb) wireKb(ctx, wiring, kb, result);
@@ -637,17 +622,6 @@ export function status(ctx, wiring) {
         if (!(src !== null && cur === expected(src, rel, wiring, ctx))) stale += 1;
       }
       row.installed = stale || missing ? `${stale} stale, ${missing} missing of ${files.length} files` : `in sync (${files.length} files)`;
-    } else if (u.install?.kind === 'install-skill') {
-      const targetDir = installTargetDir(u);
-      const states = (u.skills ?? []).map((skill) => {
-        const rel = path.join(targetDir, skill, 'SKILL.md');
-        const cur = readText(path.join(ctx.root, rel));
-        const src = readText(path.join(ctx.sdk, u.path, 'skills', skill, 'SKILL.md'));
-        if (cur === null) return 'not installed';
-        if (isOverridden(cur, wiring, ctx)) row.overrides += 1;
-        return src !== null && cur === expected(src, rel, wiring, ctx) ? 'in sync' : 'stale';
-      });
-      row.installed = states.every((s) => s === 'in sync') ? `in sync (v${o.version})` : states.join(', ');
     } else if (u.mcp) {
       const entry = readJson(path.join(ctx.root, '.mcp.json'))?.mcpServers?.[u.mcp.name];
       if (!entry) row.installed = 'not registered';
@@ -687,6 +661,7 @@ function renderApply(r) {
   if (r.cleared.length) lines.push(`${r.dryRun ? 'would clear' : 'cleared'} ${r.cleared.length} previously overridden file(s) so the installers recreate them`);
   if (r.pruned.length) lines.push(`${r.dryRun ? 'would prune' : 'pruned'} ${r.pruned.length} leftover(s) the units no longer ship: ${r.pruned.join(', ')}`);
   if (r.overridden.length) lines.push(`overridden ${r.overridden.length} installed file(s) to run the units: ${r.overridden.join(', ')}`);
+  if (r.fixtures.length) lines.push(`${r.dryRun ? 'would copy' : 'copied'} ${r.fixtures.length} fixture(s): ${r.fixtures.join(', ')}`);
   for (const n of r.notes) lines.push(`note: ${n}`);
   for (const d of r.drift) lines.push(`drift: ${d}`);
   for (const s of r.strays) lines.push(r.ok && !r.dryRun ? `deleted stray (--force): ${s}` : `stray: ${s} — shipped by no unit and not installed by this skill`);

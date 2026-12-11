@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create a Shopware project from scratch for working on this SDK: a running shop with demo
-# data, its own git repository, the test fixtures, and the SDK installed by ah-rewire.
+# data, its own git repository, and the SDK and the test fixtures installed by ah-rewire.
 #
 #   scripts/init-shopware-project.sh [--version <x.y.z>] [folder]
 #
@@ -24,7 +24,7 @@ usage: scripts/init-shopware-project.sh [--version <x.y.z>] [folder]
                      (the folder must not exist)
 
 Steps: composer create-project shopware/production, git init, database in Docker, system:install,
-storefront and administration build, demo data, fixtures/shopware-project/, ah-rewire.
+storefront and administration build, demo data, ah-rewire (SDK and fixtures/shopware-project/specs/).
 Ports used on 127.0.0.1: database \$DB_PORT (default 3306); the shop URL is http://127.0.0.1:\$APP_PORT.
 USAGE
 }
@@ -155,11 +155,7 @@ step "demo data (shopware/dev-tools, framework:demodata, dal:refresh:index)"
 APP_ENV=prod bin/console framework:demodata
 bin/console dal:refresh:index
 
-step "fixtures/shopware-project/ -> $FOLDER"
-[ -d "$REPO/fixtures/shopware-project" ] || { echo "error: $REPO/fixtures/shopware-project not found" >&2; exit 1; }
-cp -R "$REPO/fixtures/shopware-project/." "$FOLDER/"
-
-step "ah-rewire --target $FOLDER"
+step "ah-rewire --target $FOLDER (SDK and fixtures/shopware-project/specs/)"
 node "$REPO/.claude/skills/ah-rewire/scripts/rewire.mjs" apply --target "$FOLDER"
 
 # ---------------------------------------------------------------- versions

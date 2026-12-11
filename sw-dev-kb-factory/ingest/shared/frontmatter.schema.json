@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://execuro.dev/schemas/shopware-llm-wiki/page-frontmatter.json",
+  "$id": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/blob/master/sw-dev-kb-factory/ingest/shared/frontmatter.schema.json",
   "title": "Platform layer page frontmatter",
   "description": "Reference schema for wiki/platform/**/*.md frontmatter (design spec, 'Page frontmatter'). ingest/platform/pages.ts and ingest/platform/lint.ts validate structurally against these rules without a JSON-Schema engine dependency; this file is the documented source of truth for that logic.",
   "type": "object",

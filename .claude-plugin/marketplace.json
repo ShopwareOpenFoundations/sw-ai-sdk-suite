@@ -1,17 +1,17 @@
 {
-  "name": "execuro-sw-ecosystem",
+  "name": "shopwareopenfoundations-sw-ecosystem",
   "owner": {
-    "name": "Execuro UG (haftungsbeschränkt)",
-    "url": "https://github.com/execuro"
+    "name": "ShopwareOpenFoundations",
+    "url": "https://github.com/ShopwareOpenFoundations"
   },
   "metadata": {
-    "description": "Execuro Shopware Ecosystem Marketplace",
+    "description": "Shopware Ecosystem Marketplace",
     "version": "0.1.18"
   },
   "plugins": [
     {
       "name": "sw-ecosystem-agentic-harness",
-      "source": "./sw-ecosystem-agentic-harness",
+      "source": "./sw-agentic-harness",
       "description": "Shopware 6 agentic harness: sw-* skills and sub-agents for requirements, specs, implementation, verification and documentation."
     }
   ]

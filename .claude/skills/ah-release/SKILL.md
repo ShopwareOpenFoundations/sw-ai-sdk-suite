@@ -1,7 +1,7 @@
 ---
 name: ah-release
-description: Release the SW AI SDK units that actually need one — the agentic-harness plugin, the KB factory, the Specs Editor, the Tender Discovery Tool. Surveys all four, lists only the units whose folder has commits since their last tag with the version they would get, lets the user tick which ones to release, then for each ticked unit writes the new version into every file that carries it, updates the CHANGELOG from the commits since the tag, runs that unit's version-consistency check only, commits under the user's own authorship and tags the release commit so the maintainer can push it and the tag-driven CI publishes to npm. Ends with a status table. Never commits the user's own changes, never runs functional tests, never publishes itself.
-when_to_use: Trigger phrases — "release the harness plugin", "ah-release", "what is ready to release", "cut a new version of the KB factory", "tag and publish the tender tool", "bump the versions and release".
+description: Release the SW AI SDK units that actually need one — the agentic-harness plugin (which carries the Specs Editor and the Tender Discovery Tool) and the KB factory. Surveys both, lists only the units whose folder has commits since their last tag with the version they would get, lets the user tick which ones to release, then for each ticked unit writes the new version into every file that carries it, updates the CHANGELOG from the commits since the tag, runs that unit's version-consistency check only, commits under the user's own authorship and tags the release commit so the maintainer can push it and the tag-driven CI publishes to npm. Ends with a status table. Never commits the user's own changes, never runs functional tests, never publishes itself.
+when_to_use: Trigger phrases — "release the harness plugin", "ah-release", "what is ready to release", "cut a new version of the KB factory", "tag and publish the KB factory", "bump the versions and release".
 argument-hint: [unit name(s) | unit folder]
 allowed-tools: Read Edit Glob Grep Bash(git *) Bash(npm *) Bash(node *) Bash(grep *)
 ---
@@ -12,16 +12,16 @@ Release the units at the root of this repository that have commits since their l
 
 ## Scope
 
-**In scope:** the four units in `reference/units.md` in this skill's directory — as many per run as the user ticks, each released end to end before the next starts, one release commit and one tag per unit.
+**In scope:** the two units in `reference/units.md` in this skill's directory — as many per run as the user ticks, each released end to end before the next starts, one release commit and one tag per unit.
 **Out of scope:** everything else — no unticked unit, no functional or acceptance tests, no `npm publish` (tag-driven CI does that), no push (the maintainer pushes commits and tags).
 
 ## Inputs
 
 | Argument | Behaviour |
 | --- | --- |
-| Nothing | Survey all four, then present the ready ones for selection (steps 1–2) |
-| Unit name(s) or folder (`sw-specs-editor`) | Survey those units only; still stop if one is dirty or has nothing to release |
-| A path outside the four units | Stop — say the unit is not releasable from this skill |
+| Nothing | Survey both, then present the ready ones for selection (steps 1–2) |
+| Unit name(s) or folder (`sw-dev-kb-factory`) | Survey those units only; still stop if one is dirty or has nothing to release |
+| A path outside the two units | Stop — say the unit is not releasable from this skill |
 
 ## 1. Analyse
 
@@ -51,7 +51,7 @@ Nothing ready → report the blocked units and stop at the table in step 4.
 Ask once with a structured question tool, multi-select (Claude Code: `AskUserQuestion` with `multiSelect: true`; Codex: `request_user_input`, non-blocking outside Plan mode — end the turn after asking):
 
 > I found these units that are ready for release:
-> - [ ] `sw-ecosystem-agentic-harness` v0.1.0 → v0.1.1 (patch)
+> - [ ] `sw-agentic-harness` v0.1.0 → v0.1.1 (patch)
 > - [ ] `sw-dev-kb-factory` v0.1.3 → v0.2.0 (minor)
 
 One option per ready unit, always as a tick-list, each labelled `<unit> v<old> → v<new> (<patch|minor>)` and described with its commit subjects since the tag and nothing else. Only one ready unit → add a second option, `Nothing — stop without releasing`, so the tool's two-option minimum is met and the answer stays a tick; ticking only that one stops the run at the table.
@@ -88,7 +88,7 @@ One table, every unit, one line each — nothing else:
 | `<unit>` | nothing to release — HEAD is `<tag>` |
 | `<unit>` | not released — no baseline tag |
 
-Add at most two lines under it: any cross-pin follow-up the released rows name, and the command consumers now run — `npx -y <package name>@latest apply --yes` for the harness plugin, `npx -y <package name>@latest` for the others.
+Add at most two lines under it: any cross-pin follow-up the released rows name, and the command consumers now run — `npx -y <package name>@latest apply --yes` for the harness plugin, `npx -y <package name>@latest` for the KB factory.
 
 ## Boundaries
 

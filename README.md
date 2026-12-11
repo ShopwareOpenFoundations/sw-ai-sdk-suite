@@ -1,17 +1,17 @@
 # SW AI SDK suite
 
-Agentic tooling for Shopware 6 projects: an installable harness of `sw-*` skills and sub-agents, a knowledge base served over MCP, and two local editors. This repository is where all four units are developed, tested and released.
+Agentic tooling for Shopware 6 projects: an installable harness of `sw-*` skills and sub-agents, a knowledge base served over MCP, and two local editors that ship inside the harness. This repository is where both units are developed, tested and released.
 
 ## Units
 
 | Folder | npm package | Tag prefix | What it is |
 | --- | --- | --- | --- |
-| `sw-ecosystem-agentic-harness/` | `@execuro-sw-ecosystem/sw-ecosystem-agentic-harness` | `harness-v` | `sw-*` skills and agents, host adapters, installer CLI |
-| `sw-dev-kb-factory/` | `@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp` | `kb-v` | Shopware knowledge base: ingest pipeline, wiki, MCP server |
-| `sw-specs-editor/` | `@execuro-sw-ecosystem/sw-specs-editor` | `specs-editor-v` | Browser editor for PRDs and specs |
-| `sw-tender-discovery-tool/` | `@execuro-sw-ecosystem/sw-tender-discovery-tool` | `tender-tool-v` | Tender intake, analysis and export editor |
+| `sw-agentic-harness/` | `@shopware-ag/sw-agentic-harness` | `harness-v` | `sw-*` skills and agents, host adapters, installer CLI; carries the two editors below as command groups |
+| `sw-agentic-harness/sw-specs-editor/` | inside the harness package | — | Browser editor for PRDs and specs; `sw-agentic-harness sw-specs-editor <command>` |
+| `sw-agentic-harness/sw-tender-discovery-tool/` | inside the harness package | — | Tender intake, analysis and export editor; `sw-agentic-harness sw-tender-discovery-tool <command>` |
+| `sw-dev-kb-factory/` | `@shopware-ag/sw-dev-knowledge-base-mcp` | `kb-v` | Shopware knowledge base: ingest pipeline, wiki, MCP server |
 
-Each unit has its own `package.json`, `CHANGELOG.md`, `LICENSE`, tests and version. Details are in the unit's `README.md`.
+The two units at the root each have their own `package.json`, `CHANGELOG.md`, `LICENSE`, tests and version. The editors have no package of their own: one harness version, one release, one `npm test` that runs all three suites. Details are in each folder's `README.md`.
 
 ## Quick start
 
@@ -23,6 +23,8 @@ scripts/init-shopware-project.sh
 The script installs a Shopware project into `shopware-project/` (ignored by git, its own git repository) and installs the SDK from this tree into it. Run Shopware work from a session started in `shopware-project/`.
 
 ## Which place for which work
+
+The checkout root is the AH development root: start every harness, KB-factory and `ah-*` session here.
 
 | Work | Session root | SDK comes from |
 | --- | --- | --- |
@@ -41,11 +43,11 @@ The script installs a Shopware project into `shopware-project/` (ignored by git,
 - `.mcp.json` — the knowledge-base server on this tree's bundle (`sw-dev-kb-factory/dist/server.js`, build it first with `npm run build` in the unit).
 - `fixtures/shopware-project/` — test inputs, copied into a new project by the init script.
 - `tests/harness/` — agent-session tests of the harness as a whole; run by hand.
-- `specs/` — the public harness decision log. `docs/` — SDK guides.
+- `specs/` — the public harness decision log. `docs/` — SDK guides (they come later).
 
 ## Hosts
 
-The shipped units and the installed Shopware project work with Claude Code, Codex, Cursor and GitHub Copilot; see `docs/coding-agent-compatibility-guide.md`. The root tooling in `.claude/` is for Claude Code only.
+The shipped units and the installed Shopware project work with Claude Code, Codex, Cursor and GitHub Copilot. The root tooling in `.claude/` is for Claude Code only.
 
 ## License
 

@@ -1,18 +1,18 @@
 {
-  "name": "@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp",
+  "name": "@shopware-ag/sw-dev-knowledge-base-mcp",
   "version": "0.1.8",
   "description": "ShopwareDevKnowledgeBase - read-only STDIO MCP server over a local LLM wiki (list_docs, grep_docs, read_doc, kb_status)",
   "private": true,
   "license": "MIT",
-  "author": "Execuro UG (haftungsbeschränkt)",
+  "author": "ShopwareOpenFoundations",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/execuro/sw-ai-sdk-suite.git",
+    "url": "git+https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite.git",
     "directory": "sw-dev-kb-factory"
   },
-  "homepage": "https://github.com/execuro/sw-dev-kb-factory#readme",
+  "homepage": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/tree/master/sw-dev-kb-factory#readme",
   "bugs": {
-    "url": "https://github.com/execuro/sw-dev-kb-factory/issues"
+    "url": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/issues"
   },
   "keywords": [
     "shopware",
@@ -21,7 +21,7 @@
     "documentation",
     "knowledge-base"
   ],
-  "mcpName": "io.github.execuro/sw-dev-knowledge-base-mcp",
+  "mcpName": "io.github.ShopwareOpenFoundations/sw-dev-knowledge-base-mcp",
   "type": "module",
   "engines": {
     "node": ">=20"

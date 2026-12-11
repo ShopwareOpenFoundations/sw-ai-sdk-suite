@@ -2,7 +2,7 @@
 
 This is the manual for the people who **build and ship** the knowledge base, not for the developers who
 query it. The product is a documentation corpus plus a small MCP server, published to npm as
-`@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp` and consumed by Claude Code, Codex and any other
+`@shopware-ag/sw-dev-knowledge-base-mcp` and consumed by Claude Code, Codex and any other
 stdio MCP client. Sessions and commands run from the repository root; every path below is relative to
 `sw-dev-kb-factory/` (the factory folder) unless stated otherwise — `.claude/` is the repository root's. Run an
 npm script as `npm --prefix sw-dev-kb-factory run <script>` (written `npm run <script>` below).

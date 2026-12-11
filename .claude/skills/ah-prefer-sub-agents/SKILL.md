@@ -51,7 +51,7 @@ Each brief must contain:
 5. **Constraints** — no commits unless told, no scope creep, follow project CLAUDE.md / existing skills (e.g. `sw-implement-feature`, `sw-verify-feature`) where they apply.
 6. **Reporting contract** — see rule 2.
 
-Pick the agent type deliberately: `Explore` for read-only discovery, `Plan` for design questions, `general-purpose` / `claude` for implementation and test runs, `ah-developer` for changes to the harness itself (the four units at the repository root — plugin skills, agents, adapters, installer and lib code — and the root `ah-*` and `kb-factory-*` tooling) — one instance per disjoint write boundary, stated in each brief, and do not pass a `model` override so it keeps its own Sonnet / medium-effort pin; `ah-guardian` (read-only) to check a harness plan, spec, brief or diff before `ah-developer` applies it. Give each agent a short `name` so you can follow up with `SendMessage` instead of re-briefing from scratch.
+Pick the agent type deliberately: `Explore` for read-only discovery, `Plan` for design questions, `general-purpose` / `claude` for implementation and test runs, `ah-developer` for changes to the harness itself (the two units at the repository root — plugin skills, agents, adapters, installer and lib code — and the root `ah-*` and `kb-factory-*` tooling) — one instance per disjoint write boundary, stated in each brief, and do not pass a `model` override so it keeps its own Sonnet / medium-effort pin; `ah-guardian` (read-only) to check a harness plan, spec, brief or diff before `ah-developer` applies it. Give each agent a short `name` so you can follow up with `SendMessage` instead of re-briefing from scratch.
 
 ### 4. Parallelise where independent, serialise where dependent
 

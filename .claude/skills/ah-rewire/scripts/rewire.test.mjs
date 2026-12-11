@@ -1,10 +1,10 @@
 // node --test .claude/skills/ah-rewire/scripts/
 //
-// Every test builds a throw-away SDK root with the four units as fixture folders
+// Every test builds a throw-away SDK root with the two units as fixture folders
 // at their real relative paths and an empty target project in <sdk>/shopware-project,
-// so the real reference/wiring.json is what gets exercised. The harness and editor
-// CLIs are stubs that mimic the real installers' create/unchanged/drift ladders and
-// output contracts.
+// so the real reference/wiring.json is what gets exercised. The harness CLI is a stub
+// that mimics the real installer's create/unchanged/drift ladder, its placeholder
+// substitution and its output contract.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { apply, check, discover, kbToml, main, makeCtx, rewrite, scanOrphans, status, withNote, EXIT_DIFF, EXIT_FAIL, EXIT_OK } from './rewire.mjs';
+import { apply, check, discover, kbToml, main, makeCtx, rewrite, status, withNote, EXIT_DIFF, EXIT_FAIL, EXIT_OK } from './rewire.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WIRING_PATH = path.join(HERE, '..', 'reference', 'wiring.json');
@@ -21,29 +21,29 @@ const wiring = () => JSON.parse(fs.readFileSync(WIRING_PATH, 'utf8'));
 const W = wiring();
 const HARNESS = W.units.harness.path;
 const KB = W.units.kb.path;
-const SE = W.units['specs-editor'].path;
-const TT = W.units['tender-tool'].path;
+const PH = W.units.harness.placeholder;
 
 const HARNESS_CLI = `#!/usr/bin/env node
 import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url';
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PKG_JSON = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
 const argv = process.argv.slice(2);
 if (argv[0] === '--help') { console.log('usage: cli <command>\\n  apply --yes [--agent <a>] [--root <path>]\\n  status'); process.exit(0); }
 if (argv[0] !== 'apply') { console.log('unknown'); process.exit(2); }
 const root = argv[argv.indexOf('--root') + 1];
 const agents = argv.flatMap((a, i) => a === '--agent' ? [argv[i + 1]] : []);
-const lockPath = path.join(root, 'var/sw-ai-sdk/harness.lock.json');
+const lockPath = path.join(root, '.agents/sw-agentic-harness.lock');
 const lock = fs.existsSync(lockPath) ? JSON.parse(fs.readFileSync(lockPath, 'utf8')) : { version: '0.0.0', files: {} };
 const sha = (b) => 'sha256:' + createHash('sha256').update(b).digest('hex');
 const actions = []; const summary = { created: 0, updated: 0, unchanged: 0, conflict: 0, drift: 0, manual: 0, failed: 0 };
 const walk = (d) => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
 const MAP = { 'claude-code': [['skills', '.claude/skills'], ['agents', '.claude/agents']], codex: [['skills', '.agents/skills'], ['adapters/codex', '.codex/agents']], copilot: [['skills', '.github/skills'], ['adapters/copilot', '.github/agents']] };
-const KB_ENTRY = { type: 'stdio', command: 'npx', args: ['-y', '@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp@latest', '--project-wiki', path.join(root, 'docs/project-wiki')] };
+const KB_ENTRY = { type: 'stdio', command: 'npx', args: ['-y', '@shopware-ag/sw-dev-knowledge-base-mcp@latest', '--project-wiki', 'docs/project-wiki'] };
 for (const host of agents) {
   for (const [srcDir, dst] of MAP[host] ?? []) {
     for (const f of walk(path.join(PKG, srcDir))) {
       const rel = path.posix.join(dst, path.relative(path.join(PKG, srcDir), f).split(path.sep).join('/'));
-      const shipped = fs.readFileSync(f); const hash = sha(shipped);
+      const shipped = Buffer.from(fs.readFileSync(f, 'utf8').replaceAll(${JSON.stringify(PH)}, PKG_JSON.name + '@' + PKG_JSON.version)); const hash = sha(shipped);
       const target = path.join(root, rel); const cur = fs.existsSync(target) ? fs.readFileSync(target) : null;
       const locked = lock.files[rel];
       let state;
@@ -64,27 +64,9 @@ const put = (file, fn) => { const p = path.join(root, file); if (fs.existsSync(p
 if (agents.includes('claude-code')) put('.mcp.json', () => JSON.stringify({ mcpServers: { playwright: { type: 'stdio', command: 'npx', args: ['-y', '@playwright/mcp@latest'] }, ShopwareDevKnowledgeBase: KB_ENTRY } }, null, 2) + '\\n');
 if (agents.includes('cursor')) put('.cursor/mcp.json', () => JSON.stringify({ mcpServers: { ShopwareDevKnowledgeBase: KB_ENTRY } }, null, 2) + '\\n');
 if (agents.includes('copilot')) put('.vscode/mcp.json', () => JSON.stringify({ servers: { ShopwareDevKnowledgeBase: KB_ENTRY } }, null, 2) + '\\n');
-if (agents.includes('codex')) put('.codex/config.toml', () => '[mcp_servers.playwright]\\ncommand = "npx"\\nargs = ["-y", "@playwright/mcp@latest"]\\n\\n[mcp_servers.ShopwareDevKnowledgeBase]\\ncommand = "npx"\\nargs = ["-y", "@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp@latest", "--project-wiki", ' + JSON.stringify(path.join(root, 'docs/project-wiki')) + ']\\n');
+if (agents.includes('codex')) put('.codex/config.toml', () => '[mcp_servers.playwright]\\ncommand = "npx"\\nargs = ["-y", "@playwright/mcp@latest"]\\n\\n[mcp_servers.ShopwareDevKnowledgeBase]\\ncommand = "npx"\\nargs = ["-y", "@shopware-ag/sw-dev-knowledge-base-mcp@latest", "--project-wiki", ' + JSON.stringify('docs/project-wiki') + ']\\n');
 fs.mkdirSync(path.dirname(lockPath), { recursive: true }); fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2));
 console.log(JSON.stringify({ ok: true, command: 'apply', summary, actions, next_step: 'restart' }));
-`;
-
-const EDITOR_CLI = (name) => `#!/usr/bin/env node
-import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NAME = ${JSON.stringify(name)};
-const argv = process.argv.slice(2);
-if (argv[0] === '--help') { console.log('usage: cli <command>\\n  start\\n  install-skill [--target <dir>] [--root <path>] [--force]\\n  uninstall-skill'); process.exit(0); }
-if (argv[0] !== 'install-skill') { console.error('unknown'); process.exit(2); }
-const root = argv[argv.indexOf('--root') + 1]; const target = argv[argv.indexOf('--target') + 1];
-const body = fs.readFileSync(path.join(PKG, 'skills', NAME, 'SKILL.md'), 'utf8');
-const dest = path.join(root, target, NAME, 'SKILL.md');
-const existing = fs.existsSync(dest) ? fs.readFileSync(dest, 'utf8') : null;
-const shown = target + '/' + NAME + '/SKILL.md';
-if (existing === body) { console.log('skill: ' + shown + '\\nchanged: false\\nnext_step: already up to date - nothing to do'); process.exit(0); }
-if (existing !== null && !argv.includes('--force')) { console.log('skill: ' + shown + '\\nchanged: false\\nnext_step: a different copy is already installed'); process.exit(0); }
-fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.writeFileSync(dest, body);
-console.log('skill: ' + shown + '\\nchanged: true\\nnext_step: reload the agent session');
 `;
 
 const skill = (name, body) => `---\nname: ${name}\ndescription: fixture\n---\n\n# ${name}\n\n${body}\n`;
@@ -101,7 +83,7 @@ const posixPath = (p) => p.split(path.sep).join('/');
 const U = (target) => path.dirname(target);
 const C = (target, opts = {}) => makeCtx(target, { sdk: U(target), ...opts });
 
-/** Builds <sdk>/{four units, README.md} and an empty <sdk>/shopware-project; returns the target. */
+/** Builds <sdk>/{two units, README.md} and an empty <sdk>/shopware-project; returns the target. */
 function mkRoot() {
   const sdk = fs.mkdtempSync(path.join(os.tmpdir(), 'ah-rewire-'));
   const root = path.join(sdk, 'shopware-project');
@@ -114,24 +96,21 @@ function mkRoot() {
     { name: 'playwright', package: '@playwright/mcp@latest', args: ['-y', '@playwright/mcp@latest'] },
     { name: W.units.kb.mcp.name, package: `${W.units.kb.package}@latest`, args: ['-y', `${W.units.kb.package}@latest`], projectWikiFlag: W.units.kb.mcp.args[0], projectWikiDefault: W.units.kb.mcp.args[1] },
   ] }));
-  write(sdk, `${HARNESS}/skills/sw-setup/SKILL.md`, skill('sw-setup', `Run \`npx -y ${W.units.harness.package}@latest status\` and \`npx -y ${W.units['specs-editor'].package}@latest install-skill\`.`));
-  write(sdk, `${HARNESS}/skills/sw-setup/reference/rows.md`, `# rows\n\n\`npx -y ${W.units['tender-tool'].package}@latest install-skill --target <dir>\`\n`);
+  write(sdk, `${HARNESS}/skills/sw-setup/SKILL.md`, skill('sw-setup', `Run \`npx -y ${W.units.harness.package}@latest status\`.`));
+  write(sdk, `${HARNESS}/skills/sw-setup/reference/rows.md`, `# rows\n\n\`npx -y ${PH} sw-tender-discovery-tool poll\`\n`);
+  write(sdk, `${HARNESS}/skills/sw-specs-editor/SKILL.md`, `---\nname: sw-specs-editor\nallowed-tools: Read Bash(npx -y ${PH} sw-specs-editor *)\n---\n\n# sw-specs-editor\n\nRun \`npx -y ${PH} sw-specs-editor guide\` first.\n`);
   write(sdk, `${HARNESS}/skills/sw-plain/SKILL.md`, skill('sw-plain', 'No package calls here.'));
   write(sdk, `${HARNESS}/agents/sw-qa-engineer.md`, '---\nname: sw-qa-engineer\n---\n\n# QA\n');
-  write(sdk, `${HARNESS}/adapters/codex/sw-qa-engineer.toml`, `name = "sw-qa-engineer"\ninstructions = "Run npx -y ${W.units['specs-editor'].package}@latest guide"\n`);
+  write(sdk, `${HARNESS}/adapters/codex/sw-qa-engineer.toml`, `name = "sw-qa-engineer"\ninstructions = "Run npx -y ${PH} sw-specs-editor guide"\n`);
   // kb
   write(sdk, `${KB}/package.json`, JSON.stringify({ name: W.units.kb.package, version: '1.2.3', bin: { kb: 'dist/server.js' } }));
   write(sdk, `${KB}/src/server.ts`, 'export {};\n');
   write(sdk, `${KB}/dist/server.js`, '// bundle\n');
   const later = new Date(Date.now() + 5000);
   fs.utimesSync(path.join(sdk, KB, 'dist/server.js'), later, later);
-  // editors
-  for (const [rel, unit] of [[SE, W.units['specs-editor']], [TT, W.units['tender-tool']]]) {
-    const name = unit.skills[0];
-    write(sdk, `${rel}/package.json`, JSON.stringify({ name: unit.package, version: '0.5.0', bin: { [name]: 'bin/cli.mjs' } }));
-    write(sdk, `${rel}/bin/cli.mjs`, EDITOR_CLI(name));
-    write(sdk, `${rel}/skills/${name}/SKILL.md`, `---\nname: ${name}\nallowed-tools: Read Bash(npx -y ${unit.package}@0.5.0 *)\nmetadata:\n  package: "${unit.package}@0.5.0"\n---\n\n# ${name}\n\nRun \`npx -y ${unit.package}@0.5.0 guide\` first.\n`);
-  }
+  // the fixtures
+  write(sdk, `${W.fixtures.from}/rfp-0001-fixture.xlsx`, 'xlsx-v2');
+  write(sdk, `${W.fixtures.from}/0001-fixture.md`, '# fixture\n');
   // the SDK root's own docs, and the target's .mcp.json as the installer left it
   write(sdk, 'README.md', `See ${HARNESS}/README.md.\n`);
   write(root, '.mcp.json', `{\n    "mcpServers": {\n        "playwright": { "type": "stdio", "command": "npx", "args": ["-y", "@playwright/mcp@latest"] },\n        "${W.units.kb.mcp.name}": { "type": "stdio", "command": "npx", "args": ["-y", "${W.units.kb.package}@latest", "--project-wiki", "/x/docs/project-wiki"] }\n    }\n}\n`);
@@ -143,25 +122,32 @@ const kinds = (diffs) => diffs.map((d) => d.kind).sort();
 
 // ------------------------------------------------------------------ discover / check
 
-test('discover sees the four unit folders, their CLIs, skills and npx calls', () => {
+test('discover sees the two unit folders, their CLIs, skills and npx calls', () => {
   const root = mkRoot();
   const d = discover(C(root), W);
-  assert.deepEqual(Object.keys(d.units).sort(), [HARNESS, KB, SE, TT].sort());
+  assert.deepEqual(Object.keys(d.units).sort(), [HARNESS, KB].sort());
   assert.equal(d.units[HARNESS].package, W.units.harness.package);
   assert.deepEqual(d.units[HARNESS].bins, ['bin/cli.mjs']);
-  assert.deepEqual(d.units[HARNESS].skills, ['sw-plain', 'sw-setup']);
+  assert.deepEqual(d.units[HARNESS].skills, ['sw-plain', 'sw-setup', 'sw-specs-editor']);
   assert.deepEqual(d.units[HARNESS].agents, ['sw-qa-engineer']);
   assert.match(d.units[HARNESS].usage, /apply/);
   assert.equal(d.units[KB].usage, null, 'a dist/ bundle is never started');
   assert.equal(d.units[KB].distServer, true);
   assert.equal(d.units[KB].distStale, false);
-  assert.deepEqual(d.units[HARNESS].npx, [W.units.harness.package, W.units['specs-editor'].package, W.units['tender-tool'].package]);
+  assert.deepEqual(d.units[HARNESS].npx, [W.units.harness.package], 'the placeholder form is not an npx package');
   assert.ok(d.references.some((r) => r.file === 'README.md' && r.exists));
-  write(U(root), '.claude/skills/ah-x/SKILL.md', `see ${SE}/gone.md and ${SE}/package.json\n`);
+  write(U(root), '.claude/skills/ah-x/SKILL.md', `see ${HARNESS}/gone.md and ${HARNESS}/package.json\n`);
   write(U(root), '.claude/skills/ah-x/reference/r.md', `see ${KB}/gone-too.md\n`);
-  write(U(root), '.claude/skills/ah-x/scripts/x.test.mjs', `fixture path ${TT}/fixture-only.md\n`);
+  write(U(root), '.claude/skills/ah-x/scripts/x.test.mjs', `fixture path ${HARNESS}/fixture-only.md\n`);
   const refs = discover(C(root), W).references.filter((r) => !r.exists).map((r) => `${r.file} ${r.ref}`).sort();
-  assert.deepEqual(refs, [`.claude/skills/ah-x/SKILL.md ${SE}/gone.md`, `.claude/skills/ah-x/reference/r.md ${KB}/gone-too.md`], 'scripts/ is never scanned');
+  assert.deepEqual(refs, [`.claude/skills/ah-x/SKILL.md ${HARNESS}/gone.md`, `.claude/skills/ah-x/reference/r.md ${KB}/gone-too.md`], 'scripts/ is never scanned');
+});
+
+test('a unit folder name inside a longer path is not a reference to the root folder', () => {
+  const root = mkRoot();
+  write(U(root), '.claude/skills/ah-x/SKILL.md', `nested skills/${HARNESS}/SKILL.md and ../${KB}/gone.md and ${KB}/gone.md\n`);
+  const refs = discover(C(root), W).references.filter((r) => r.file === '.claude/skills/ah-x/SKILL.md').map((r) => r.ref);
+  assert.deepEqual(refs, [`${KB}/gone.md`], 'only the path that starts at the unit folder counts');
 });
 
 test('check is clean on a fixture that matches the wiring', () => {
@@ -170,53 +156,59 @@ test('check is clean on a fixture that matches the wiring', () => {
 
 test('check reports each structural difference by kind', () => {
   const root = mkRoot();
-  // package renamed + cli moved on the specs editor
-  write(U(root), `${SE}/package.json`, JSON.stringify({ name: '@execuro-sw-ecosystem/sw-specs-editor-next', version: '1.0.0', bin: { x: 'cli/main.mjs' } }));
+  // package renamed + cli moved on the KB factory
+  write(U(root), `${KB}/package.json`, JSON.stringify({ name: '@shopware-ag/sw-dev-knowledge-base-mcp-next', version: '1.0.0', bin: { x: 'cli/main.mjs' } }));
   // a fifth checkout nobody wired
-  write(U(root), 'sw-new-thing/package.json', JSON.stringify({ name: '@execuro-sw-ecosystem/sw-new-thing', version: '0.0.1' }));
-  // the tender tool grew a second skill
-  write(U(root), `${TT}/skills/sw-tender-extra/SKILL.md`, skill('sw-tender-extra', 'x'));
+  write(U(root), 'sw-new-thing/package.json', JSON.stringify({ name: '@shopware-ag/sw-new-thing', version: '0.0.1' }));
   // the harness now registers the KB under another flag
   const mcp = JSON.parse(read(U(root), `${HARNESS}/project/config/mcp-servers.json`));
   mcp.servers[1].projectWikiFlag = '--wiki';
   write(U(root), `${HARNESS}/project/config/mcp-servers.json`, JSON.stringify(mcp));
   // a shipped skill calls a package no unit provides
-  write(U(root), `${HARNESS}/skills/sw-plain/SKILL.md`, skill('sw-plain', 'Run `npx -y @execuro-sw-ecosystem/sw-ghost@latest go`.'));
+  write(U(root), `${HARNESS}/skills/sw-plain/SKILL.md`, skill('sw-plain', 'Run `npx -y @shopware-ag/sw-ghost@latest go`.'));
   // a root file points at something gone
-  write(U(root), 'README.md', `See ${TT}/gone/README.md.\n`);
+  write(U(root), 'README.md', `See ${HARNESS}/gone/README.md.\n`);
   // kb src newer than dist
   const later = new Date(Date.now() + 60000);
   fs.utimesSync(path.join(U(root), KB, 'src/server.ts'), later, later);
 
   const diffs = check(C(root), W);
-  assert.deepEqual(kinds(diffs), ['cli-moved', 'dangling-reference', 'kb-dist-stale', 'mcp-server-changed', 'override-unmapped', 'package-renamed', 'skill-set-changed', 'unit-unknown'].sort());
+  assert.deepEqual(kinds(diffs), ['cli-moved', 'dangling-reference', 'kb-dist-stale', 'mcp-server-changed', 'override-unmapped', 'package-renamed', 'unit-unknown'].sort());
   assert.equal(diffs.find((d) => d.kind === 'unit-unknown').observed, 'sw-new-thing');
-  assert.equal(diffs.find((d) => d.kind === 'override-unmapped').observed, '@execuro-sw-ecosystem/sw-ghost');
-  assert.equal(diffs.find((d) => d.kind === 'dangling-reference').observed, `${TT}/gone/README.md`);
+  assert.equal(diffs.find((d) => d.kind === 'override-unmapped').observed, '@shopware-ag/sw-ghost');
+  assert.equal(diffs.find((d) => d.kind === 'dangling-reference').observed, `${HARNESS}/gone/README.md`);
 });
 
 test('check reports a missing unit folder and a CLI that lost its install command', () => {
   const root = mkRoot();
-  fs.rmSync(path.join(U(root), TT), { recursive: true });
-  write(U(root), `${SE}/bin/cli.mjs`, '#!/usr/bin/env node\nconsole.log("usage: cli start|stop");\n');
+  fs.rmSync(path.join(U(root), KB), { recursive: true });
+  write(U(root), `${HARNESS}/bin/cli.mjs`, '#!/usr/bin/env node\nconsole.log("usage: cli status|plan");\n');
   const diffs = check(C(root), W);
   assert.deepEqual(kinds(diffs), ['install-command-gone', 'unit-missing']);
   assert.match(diffs.find((d) => d.kind === 'unit-missing').detail, /not in the repository root/);
 });
 
+test('check reports a missing fixtures folder and apply refuses', () => {
+  const root = mkRoot();
+  fs.rmSync(path.join(U(root), W.fixtures.from), { recursive: true });
+  assert.deepEqual(kinds(check(C(root), W)), ['fixtures-missing']);
+  assert.equal(apply(C(root), W).code, EXIT_DIFF);
+});
+
 // ------------------------------------------------------------------ overrides
 
-test('rewrite maps every npx call to the unit CLI and leaves metadata.package alone', () => {
-  const text = `allowed-tools: Bash(npx -y ${W.units['specs-editor'].package}@0.5.0 *)\nmetadata:\n  package: "${W.units['specs-editor'].package}@0.5.0"\n\nnpx -y ${W.units.harness.package}@latest guide\nnpx -y ${W.units.kb.package}@latest\n`;
+test('rewrite maps every npx call and the installer placeholder to the unit CLI', () => {
+  const text = `allowed-tools: Bash(npx -y ${W.units.harness.package}@0.5.0 sw-specs-editor *) Bash(npx -y ${PH} sw-specs-editor *)\n\nnpx -y ${W.units.harness.package}@latest guide\nnpx -y ${PH} sw-tender-discovery-tool poll\nnpx -y ${W.units.kb.package}@latest\n`;
   const ctx = C(mkRoot());
   const out = rewrite(text, W, ctx);
-  assert.match(out, new RegExp(`Bash\\(node ../${SE}/bin/cli.mjs \\*\\)`));
+  assert.equal(out.match(new RegExp(`Bash\\(node ../${HARNESS}/bin/cli.mjs sw-specs-editor \\*\\)`, 'g')).length, 2);
   assert.match(out, new RegExp(`node ../${HARNESS}/bin/cli.mjs guide`));
+  assert.match(out, new RegExp(`node ../${HARNESS}/bin/cli.mjs sw-tender-discovery-tool poll`));
   assert.match(out, new RegExp(`node ../${KB}/dist/server.js\n`));
-  assert.match(out, /package: "@execuro-sw-ecosystem\/sw-specs-editor@0\.5\.0"/);
+  assert.ok(!out.includes(PH), 'no placeholder left');
   assert.equal(rewrite(out, W, ctx), out, 'idempotent');
   const abs = rewrite(text, W, C(mkRoot(), { paths: 'absolute' }));
-  assert.match(abs, new RegExp(`Bash\\(node /[^ ]+/${SE}/bin/cli.mjs \\*\\)`), 'absolute form names the unit under the SDK root');
+  assert.match(abs, new RegExp(`Bash\\(node /[^ ]+/${HARNESS}/bin/cli.mjs sw-specs-editor \\*\\)`), 'absolute form names the unit under the SDK root');
 });
 
 test('withNote inserts the note once under the first heading', () => {
@@ -232,17 +224,17 @@ test('apply installs every host from the units, overrides the copies and rewires
   const root = mkRoot();
   const first = apply(C(root), W);
   assert.equal(first.code, EXIT_OK, JSON.stringify(first.result.errors));
-  assert.equal(first.result.units.harness.detail.created, 14);
-  assert.equal(first.result.units['specs-editor'].result, 'installed');
+  assert.equal(first.result.units.harness.detail.created, 17);
+  assert.deepEqual(Object.keys(first.result.units), ['harness', 'kb']);
   const setup = read(root, '.claude/skills/sw-setup/SKILL.md');
   assert.match(setup, new RegExp(`node ../${HARNESS}/bin/cli.mjs status`));
-  assert.match(setup, new RegExp(`node ../${SE}/bin/cli.mjs install-skill`));
   assert.ok(setup.includes(W.overrideNote));
   assert.ok(!read(root, '.claude/skills/sw-plain/SKILL.md').includes(W.overrideNote), 'untouched files get no note');
-  assert.match(read(root, '.claude/skills/sw-setup/reference/rows.md'), new RegExp(`node ../${TT}/bin/cli.mjs`));
+  assert.match(read(root, '.claude/skills/sw-setup/reference/rows.md'), new RegExp(`node ../${HARNESS}/bin/cli.mjs sw-tender-discovery-tool poll`));
   const se = read(root, '.claude/skills/sw-specs-editor/SKILL.md');
-  assert.match(se, new RegExp(`Bash\\(node ../${SE}/bin/cli.mjs \\*\\)`));
-  assert.match(se, /package: "@execuro-sw-ecosystem\/sw-specs-editor@0\.5\.0"/);
+  assert.match(se, new RegExp(`Bash\\(node ../${HARNESS}/bin/cli.mjs sw-specs-editor \\*\\)`), 'permission line points at the tree');
+  assert.match(se, new RegExp(`node ../${HARNESS}/bin/cli.mjs sw-specs-editor guide`), 'the editor call points at the tree, not at a version');
+  assert.ok(!se.includes(PH) && !se.includes('@9.9.9'), 'no placeholder and no version left');
   const mcpText = read(root, '.mcp.json');
   const mcp = JSON.parse(mcpText);
   assert.equal(mcp.mcpServers.playwright.command, 'npx');
@@ -251,14 +243,14 @@ test('apply installs every host from the units, overrides the copies and rewires
   assert.ok(first.result.overridden.includes(`.mcp.json#${W.units.kb.mcp.name}`));
   // the other hosts: skills copies, the Codex agent, absolute KB entries
   for (const dir of ['.agents/skills', '.github/skills']) assert.match(read(root, `${dir}/sw-setup/SKILL.md`), new RegExp(`node ../${HARNESS}/bin/cli.mjs status`), dir);
-  assert.match(read(root, '.codex/agents/sw-qa-engineer.toml'), new RegExp(`node ../${SE}/bin/cli.mjs guide`));
-  const kbAbs = { type: 'stdio', command: 'node', args: [path.join(U(root), KB, 'dist/server.js'), '--project-wiki', path.join(root, 'docs/project-wiki')] };
+  assert.match(read(root, '.codex/agents/sw-qa-engineer.toml'), new RegExp(`node ../${HARNESS}/bin/cli.mjs sw-specs-editor guide`));
+  const kbAbs = { type: 'stdio', command: 'node', args: [path.join(U(root), KB, 'dist/server.js'), '--project-wiki', 'docs/project-wiki'] };
   assert.deepEqual(JSON.parse(read(root, '.cursor/mcp.json')).mcpServers[W.units.kb.mcp.name], kbAbs);
   assert.deepEqual(JSON.parse(read(root, '.vscode/mcp.json')).servers[W.units.kb.mcp.name], kbAbs);
   const toml = read(root, '.codex/config.toml');
   assert.ok(toml.includes(`[mcp_servers.${W.units.kb.mcp.name}]\ncommand = "node"\nargs = [${JSON.stringify(kbAbs.args[0])}, "--project-wiki", ${JSON.stringify(kbAbs.args[2])}]`));
   assert.ok(toml.includes('[mcp_servers.playwright]\ncommand = "npx"'), 'other servers untouched');
-  assert.ok(fs.existsSync(path.join(root, 'var/sw-ai-sdk/harness.lock.json')), 'lock under var/');
+  assert.ok(fs.existsSync(path.join(root, '.agents/sw-agentic-harness.lock')), 'lock under .agents/');
   // unit sources untouched
   assert.ok(!read(U(root), `${HARNESS}/skills/sw-setup/SKILL.md`).includes('node ../'));
 
@@ -268,8 +260,7 @@ test('apply installs every host from the units, overrides the copies and rewires
   assert.deepEqual(second.result.cleared, []);
   assert.deepEqual(second.result.overridden, []);
   assert.equal(second.result.units.harness.detail.created, 0);
-  assert.equal(second.result.units.harness.detail.overridden, 7);
-  assert.match(second.result.units['specs-editor'].result, /unchanged \/ overridden 1/);
+  assert.equal(second.result.units.harness.detail.overridden, 10);
   assert.equal(fs.statSync(path.join(root, '.claude/skills/sw-setup/SKILL.md')).mtimeMs, before, 'nothing rewritten');
 });
 
@@ -277,22 +268,22 @@ test('a source edit in a checkout reaches the installed copy on the next apply',
   const root = mkRoot();
   apply(C(root), W);
   write(U(root), `${HARNESS}/skills/sw-setup/SKILL.md`, skill('sw-setup', `Changed. \`npx -y ${W.units.harness.package}@latest plan\``));
-  write(U(root), `${SE}/skills/sw-specs-editor/SKILL.md`, `---\nname: sw-specs-editor\n---\n\n# sw-specs-editor\n\nv2 \`npx -y ${W.units['specs-editor'].package}@0.6.0 guide\`\n`);
+  write(U(root), `${HARNESS}/skills/sw-specs-editor/SKILL.md`, `---\nname: sw-specs-editor\n---\n\n# sw-specs-editor\n\nv2 \`npx -y ${PH} sw-specs-editor guide\`\n`);
   const r = apply(C(root), W);
   assert.equal(r.code, EXIT_OK, JSON.stringify(r.result.errors));
-  assert.deepEqual(r.result.cleared.sort(), ['.agents/skills/sw-setup/SKILL.md', '.claude/skills/sw-setup/SKILL.md', '.claude/skills/sw-specs-editor/SKILL.md', '.github/skills/sw-setup/SKILL.md']);
+  assert.deepEqual(r.result.cleared.sort(), ['.agents/skills/sw-setup/SKILL.md', '.agents/skills/sw-specs-editor/SKILL.md', '.claude/skills/sw-setup/SKILL.md', '.claude/skills/sw-specs-editor/SKILL.md', '.github/skills/sw-setup/SKILL.md', '.github/skills/sw-specs-editor/SKILL.md']);
   assert.match(read(root, '.claude/skills/sw-setup/SKILL.md'), new RegExp(`Changed\\. \`node ../${HARNESS}/bin/cli.mjs plan\``));
-  assert.match(read(root, '.claude/skills/sw-specs-editor/SKILL.md'), new RegExp(`v2 \`node ../${SE}/bin/cli.mjs guide\``));
+  assert.match(read(root, '.claude/skills/sw-specs-editor/SKILL.md'), new RegExp(`v2 \`node ../${HARNESS}/bin/cli.mjs sw-specs-editor guide\``));
 });
 
 test('a hand-edited installed copy blocks apply until --force discards it', () => {
   const root = mkRoot();
   apply(C(root), W);
   write(root, '.claude/skills/sw-plain/SKILL.md', skill('sw-plain', 'edited at the root by hand'));
-  write(root, '.claude/skills/sw-tender-discovery-tool/SKILL.md', '# hand-edited editor skill\n');
+  write(root, '.claude/skills/sw-specs-editor/SKILL.md', '# hand-edited editor skill\n');
   const blocked = apply(C(root), W);
   assert.equal(blocked.code, EXIT_DIFF);
-  assert.deepEqual(blocked.result.drift.sort(), ['.claude/skills/sw-plain/SKILL.md', '.claude/skills/sw-tender-discovery-tool/SKILL.md']);
+  assert.deepEqual(blocked.result.drift.sort(), ['.claude/skills/sw-plain/SKILL.md', '.claude/skills/sw-specs-editor/SKILL.md']);
   assert.match(read(root, '.claude/skills/sw-plain/SKILL.md'), /edited at the root/, 'nothing deleted without --force');
   const dry = apply(C(root), W, { force: true, dryRun: true });
   assert.equal(dry.code, EXIT_OK);
@@ -300,7 +291,7 @@ test('a hand-edited installed copy blocks apply until --force discards it', () =
   const forced = apply(C(root), W, { force: true });
   assert.equal(forced.code, EXIT_OK, JSON.stringify(forced.result.errors));
   assert.match(read(root, '.claude/skills/sw-plain/SKILL.md'), /No package calls here/);
-  assert.match(read(root, '.claude/skills/sw-tender-discovery-tool/SKILL.md'), new RegExp(`node ../${TT}/bin/cli.mjs guide`));
+  assert.match(read(root, '.claude/skills/sw-specs-editor/SKILL.md'), new RegExp(`node ../${HARNESS}/bin/cli.mjs sw-specs-editor guide`));
 });
 
 test('a copy that equals the checkout but is unknown to the lock is adopted by reinstalling it', () => {
@@ -315,13 +306,13 @@ test('a copy that equals the checkout but is unknown to the lock is adopted by r
 
 test('apply refuses while check has a blocking difference, but not for a stale KB bundle or a dangling reference', () => {
   const root = mkRoot();
-  write(U(root), 'README.md', `See ${TT}/gone.md.\n`);
+  write(U(root), 'README.md', `See ${HARNESS}/gone.md.\n`);
   const later = new Date(Date.now() + 60000);
   fs.utimesSync(path.join(U(root), KB, 'src/server.ts'), later, later);
   const ok = apply(C(root), W);
   assert.equal(ok.code, EXIT_OK);
   assert.equal(ok.result.notes.length, 2);
-  fs.rmSync(path.join(U(root), TT), { recursive: true });
+  fs.rmSync(path.join(U(root), KB), { recursive: true });
   const blocked = apply(C(root), W);
   assert.equal(blocked.code, EXIT_DIFF);
   assert.match(blocked.result.errors[0], /^unit-missing/);
@@ -349,16 +340,14 @@ test('status reports each unit against the units and the installed state', () =>
   const root = mkRoot();
   let s = status(C(root), W);
   assert.equal(s.units.harness.installed, 'not installed');
-  assert.equal(s.units['specs-editor'].installed, 'not installed');
   assert.match(s.units.kb.installed, /^registered as npx/);
   apply(C(root), W);
   s = status(C(root), W);
-  assert.equal(s.units.harness.installed, 'in sync (11 files)');
-  assert.equal(s.units.harness.overrides, 7);
-  assert.equal(s.units['specs-editor'].installed, 'in sync (v0.5.0)');
+  assert.equal(s.units.harness.installed, 'in sync (14 files)');
+  assert.equal(s.units.harness.overrides, 10);
   assert.equal(s.units.kb.installed, 'in sync (dist/server.js)');
   write(U(root), `${HARNESS}/skills/sw-plain/SKILL.md`, skill('sw-plain', 'moved on'));
-  assert.equal(status(C(root), W).units.harness.installed, '3 stale, 0 missing of 11 files');
+  assert.equal(status(C(root), W).units.harness.installed, '3 stale, 0 missing of 14 files');
 });
 
 test('a target outside the SDK repository gets absolute paths, --paths overrides, and switching heals instead of drifting', () => {
@@ -379,7 +368,7 @@ test('a target outside the SDK repository gets absolute paths, --paths overrides
   // same target, other form: the old copies are ours, so they are cleared and rewritten, not reported as drift
   const again = apply(at(outside, 'relative'), W);
   assert.equal(again.code, EXIT_OK, JSON.stringify(again.result));
-  assert.match(read(outside, '.claude/skills/sw-setup/SKILL.md'), /node \.\.\/.*sw-ecosystem-agentic-harness\/bin\/cli\.mjs status/);
+  assert.match(read(outside, '.claude/skills/sw-setup/SKILL.md'), /node \.\.\/.*sw-agentic-harness\/bin\/cli\.mjs status/);
   assert.deepEqual(again.result.drift, []);
 });
 
@@ -457,20 +446,6 @@ test('a whole skill removed from the checkout disappears from the tree and the l
   assert.deepEqual(lockOf(root).dirs, ['.claude', '.claude/skills', '.claude/skills/sw-setup', '.claude/agents']);
 });
 
-test('a renamed editor skill: the old overridden copy is pruned, the new one installed', () => {
-  const root = mkRoot();
-  apply(C(root), W);
-  const W2 = wiring();
-  W2.units['specs-editor'].skills = ['sw-specs-editor-v2'];
-  fs.renameSync(path.join(U(root), SE, 'skills/sw-specs-editor'), path.join(U(root), SE, 'skills/sw-specs-editor-v2'));
-  write(U(root), `${SE}/bin/cli.mjs`, EDITOR_CLI('sw-specs-editor-v2'));
-  assert.deepEqual(scanOrphans(C(root), W2, lockOf(root)).pruned, ['.claude/skills/sw-specs-editor/SKILL.md']);
-  const r = apply(C(root), W2);
-  assert.equal(r.code, EXIT_OK, JSON.stringify(r.result.errors));
-  assert.ok(!fs.existsSync(path.join(root, '.claude/skills/sw-specs-editor')));
-  assert.match(read(root, '.claude/skills/sw-specs-editor-v2/SKILL.md'), new RegExp(`node ../${SE}/bin/cli.mjs guide`));
-});
-
 test('a stray file of unknown origin blocks apply and goes only with --force', () => {
   const root = mkRoot();
   apply(C(root), W);
@@ -505,4 +480,25 @@ test('a KB registration under an old name is removed from .mcp.json and the lock
   const after = JSON.parse(read(root, '.mcp.json')).mcpServers;
   assert.deepEqual(Object.keys(after).sort(), [W.units.kb.mcp.name, 'mine', 'playwright']);
   assert.deepEqual(lockOf(root).json_pointers.map((p) => p.pointer), ['/mcpServers/playwright']);
+});
+
+test('apply copies the fixtures into specs/ on every run, replaces older copies and keeps files a skill wrote; dry run writes nothing', () => {
+  const root = mkRoot();
+  const dry = apply(C(root), W, { dryRun: true });
+  assert.deepEqual(dry.result.fixtures, ['specs/0001-fixture.md', 'specs/rfp-0001-fixture.xlsx']);
+  assert.ok(!fs.existsSync(path.join(root, 'specs')), 'dry run copies nothing');
+
+  const first = apply(C(root), W);
+  assert.equal(first.code, EXIT_OK);
+  assert.deepEqual(first.result.fixtures, ['specs/0001-fixture.md', 'specs/rfp-0001-fixture.xlsx']);
+  assert.equal(read(root, 'specs/rfp-0001-fixture.xlsx'), 'xlsx-v2');
+
+  write(root, 'specs/rfp-0001-fixture.xlsx', 'old copy');
+  write(root, 'specs/rfp-0001-fixture-analysis.md', 'written by a skill');
+  write(root, 'var/.sw-agentic-harness/sw-tender-discovery-tool/x/import-map.json', '{}');
+  const second = apply(C(root), W);
+  assert.equal(second.code, EXIT_OK);
+  assert.equal(read(root, 'specs/rfp-0001-fixture.xlsx'), 'xlsx-v2', 'older fixture copy replaced');
+  assert.equal(read(root, 'specs/rfp-0001-fixture-analysis.md'), 'written by a skill');
+  assert.ok(fs.existsSync(path.join(root, 'var/.sw-agentic-harness/sw-tender-discovery-tool/x/import-map.json')));
 });

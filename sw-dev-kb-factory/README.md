@@ -10,7 +10,7 @@ index: it is a filesystem view over plain Markdown.
 ## Install
 
 ```sh
-npx -y @execuro-sw-ecosystem/sw-dev-knowledge-base-mcp@<version>
+npx -y @shopware-ag/sw-dev-knowledge-base-mcp@<version>
 ```
 
 Node >= 20. The published package declares **no dependencies** — its two third-party libraries,
@@ -28,7 +28,7 @@ Register it as a stdio server. In an `.mcp.json`-style client configuration:
   "mcpServers": {
     "ShopwareDevKnowledgeBase": {
       "command": "npx",
-      "args": ["-y", "@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp@<version>"]
+      "args": ["-y", "@shopware-ag/sw-dev-knowledge-base-mcp@<version>"]
     }
   }
 }

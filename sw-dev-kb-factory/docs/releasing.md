@@ -1,4 +1,4 @@
-# Releasing `@execuro-sw-ecosystem/sw-dev-knowledge-base-mcp`
+# Releasing `@shopware-ag/sw-dev-knowledge-base-mcp`
 
 The maintainer checklist for everything `scripts/pack.mjs` and `.github/workflows/release.yml`
 cannot do on their own: the one-time npm and registry setup, tagging, and post-publish
@@ -9,7 +9,7 @@ it. Several are irreversible — see [§4](#4-irreversibility--read-before-publi
 
 ## 1. One-time npm setup (before the first tag)
 
-The `execuro-sw-ecosystem` npm org must exist, with 2FA enabled on the owner account. What remains
+The `shopware-ag` npm org must exist, with 2FA enabled on the owner account. What remains
 is **trusted publishing**, so that the `npm publish --provenance` step in
 `.github/workflows/release.yml` works: provenance cannot be produced from a laptop, it requires
 OIDC from a supported CI provider. That is why the workflow requests `id-token: write` and installs
@@ -19,7 +19,7 @@ Steps, as far as verifiable from npm's own trusted-publishing documentation:
 
 1. Sign in to <https://www.npmjs.com/> as an org owner, with 2FA enabled.
 2. Open the package's **Settings → Trusted Publisher** page and add a GitHub Actions trusted
-   publisher: repository `execuro/sw-dev-kb-factory`, workflow file `release.yml`, environment
+   publisher: repository `ShopwareOpenFoundations/sw-ai-sdk-suite`, workflow file `release.yml`, environment
    left blank unless one is added to the workflow later.
 3. Save. No secret is created or stored in the repository — the workflow has no `NPM_TOKEN`.
 
@@ -73,7 +73,7 @@ Three things about this are worth knowing before you change any of it:
   artifact. It validates that the npm version `server.json` points at actually exists, and that
   that package's own `mcpName` matches `server.json`'s `name` — so the package has to be on npm
   first.
-- **OIDC, not a token.** The namespace `io.github.execuro/…` is granted by the OIDC token's
+- **OIDC, not a token.** The namespace `io.github.ShopwareOpenFoundations/…` is granted by the OIDC token's
   repository owner, so nothing needs storing or rotating. The job already requests
   `id-token: write` for npm provenance and the same permission covers this. A personal access
   token would work too (`login github --token`, needing `read:org` and `read:user`), but it is a
@@ -90,9 +90,9 @@ is already on npm:
 
 ```sh
 curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
-./mcp-publisher login github     # device-code flow, as a maintainer in the execuro org
-./mcp-publisher publish          # from the repository root, next to server.json
-curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.execuro/sw-dev-knowledge-base-mcp"
+./mcp-publisher login github     # device-code flow, as a maintainer in the ShopwareOpenFoundations org
+./mcp-publisher publish          # from `sw-dev-kb-factory/`, next to server.json
+curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ShopwareOpenFoundations/sw-dev-knowledge-base-mcp"
 ```
 
 The registry is in preview and warns that breaking changes or data resets may occur, so an entry
@@ -102,7 +102,7 @@ disappearing is not necessarily your mistake.
 
 ```sh
 # Verify from a clean cache — no local install, no stale npx cache.
-npx clear-npx-cache 2>/dev/null; npx -y @execuro-sw-ecosystem/sw-dev-knowledge-base-mcp@<version>
+npx clear-npx-cache 2>/dev/null; npx -y @shopware-ag/sw-dev-knowledge-base-mcp@<version>
 ```
 
 It should start and respond as a stdio MCP server (Ctrl-C to stop; there is no interactive
