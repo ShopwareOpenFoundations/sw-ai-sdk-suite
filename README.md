@@ -43,7 +43,8 @@ The checkout root is the AH development root: start every harness, KB-factory an
 - `.mcp.json` — the knowledge-base server on this tree's bundle (`sw-dev-kb-factory/dist/server.js`, build it first with `npm run build` in the unit).
 - `fixtures/shopware-project/` — test inputs, copied into a new project by the init script.
 - `tests/harness/` — agent-session tests of the harness as a whole; run by hand.
-- `specs/` — the public harness decision log. `docs/` — SDK guides (they come later).
+- `specs/`: the public harness decision log.
+- `docs/`: the SDK guides, a Jekyll site published by GitHub Pages; see `docs/README.md`.
 
 ## Hosts
 

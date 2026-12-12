@@ -1,0 +1,347 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "type": "rectangle",
+      "id": "rectangle-vv",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1148,
+      "version": 1,
+      "versionNonce": 1149,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "text-vy"
+        },
+        {
+          "type": "arrow",
+          "id": "arrow-wd"
+        },
+        {
+          "type": "arrow",
+          "id": "arrow-wg"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 340,
+      "y": 30,
+      "width": 420,
+      "height": 100
+    },
+    {
+      "type": "text",
+      "id": "text-vy",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1151,
+      "version": 1,
+      "versionNonce": 1152,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 348,
+      "y": 38,
+      "width": 404,
+      "height": 84,
+      "text": "uninstall --yes\nneeds .agents/sw-agentic-harness.lock\nwith no lock it removes nothing",
+      "originalText": "uninstall --yes\nneeds .agents/sw-agentic-harness.lock\nwith no lock it removes nothing",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "center",
+      "verticalAlign": "middle",
+      "containerId": "rectangle-vv",
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "baseline": 16
+    },
+    {
+      "type": "rectangle",
+      "id": "rectangle-w1",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#ffc9c9",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1154,
+      "version": 1,
+      "versionNonce": 1155,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "text-w4"
+        },
+        {
+          "type": "arrow",
+          "id": "arrow-wd"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 30,
+      "y": 200,
+      "width": 500,
+      "height": 270
+    },
+    {
+      "type": "text",
+      "id": "text-w4",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1157,
+      "version": 1,
+      "versionNonce": 1158,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 38,
+      "y": 208,
+      "width": 484,
+      "height": 254,
+      "text": "Removed, for every agent at once\nthe sw-* folders the install created\nfiles and config entries it wrote\nSpecs Editor and Tender Discovery Tool skills\ntool state: var/.sw-agentic-harness/\nthe lock, on a run without errors",
+      "originalText": "Removed, for every agent at once\nthe sw-* folders the install created\nfiles and config entries it wrote\nSpecs Editor and Tender Discovery Tool skills\ntool state: var/.sw-agentic-harness/\nthe lock, on a run without errors",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "containerId": "rectangle-w1",
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "baseline": 16
+    },
+    {
+      "type": "rectangle",
+      "id": "rectangle-w7",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "#e9ecef",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 1160,
+      "version": 1,
+      "versionNonce": 1161,
+      "isDeleted": false,
+      "boundElements": [
+        {
+          "type": "text",
+          "id": "text-wa"
+        },
+        {
+          "type": "arrow",
+          "id": "arrow-wg"
+        }
+      ],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 570,
+      "y": 200,
+      "width": 500,
+      "height": 270
+    },
+    {
+      "type": "text",
+      "id": "text-wa",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": null,
+      "seed": 1163,
+      "version": 1,
+      "versionNonce": 1164,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 578,
+      "y": 208,
+      "width": 484,
+      "height": 254,
+      "text": "Kept, and listed in the output\nanything at or under a symlink\nfiles that were there before install\na config now invalid JSON or JSONC\nspecs/ documents, docs/project-wiki/\ntests/acceptance/, plugin code\n.gitignore lines, the rest of var/\n.claude .codex .cursor .github .vscode\n.agents, unless the install created it",
+      "originalText": "Kept, and listed in the output\nanything at or under a symlink\nfiles that were there before install\na config now invalid JSON or JSONC\nspecs/ documents, docs/project-wiki/\ntests/acceptance/, plugin code\n.gitignore lines, the rest of var/\n.claude .codex .cursor .github .vscode\n.agents, unless the install created it",
+      "fontSize": 16,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "middle",
+      "containerId": "rectangle-w7",
+      "lineHeight": 1.25,
+      "autoResize": true,
+      "baseline": 16
+    },
+    {
+      "type": "arrow",
+      "id": "arrow-wd",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 1166,
+      "version": 1,
+      "versionNonce": 1167,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 550,
+      "y": 130,
+      "width": 270,
+      "height": 70,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          -270,
+          70
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "rectangle-vv",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "rectangle-w1",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    },
+    {
+      "type": "arrow",
+      "id": "arrow-wg",
+      "angle": 0,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "groupIds": [],
+      "frameId": null,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 1169,
+      "version": 1,
+      "versionNonce": 1170,
+      "isDeleted": false,
+      "boundElements": [],
+      "updated": 1,
+      "link": null,
+      "locked": false,
+      "x": 550,
+      "y": 130,
+      "width": 270,
+      "height": 70,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          270,
+          70
+        ]
+      ],
+      "lastCommittedPoint": null,
+      "startBinding": {
+        "elementId": "rectangle-vv",
+        "focus": 0,
+        "gap": 4
+      },
+      "endBinding": {
+        "elementId": "rectangle-w7",
+        "focus": 0,
+        "gap": 4
+      },
+      "startArrowhead": null,
+      "endArrowhead": "arrow",
+      "elbowed": false
+    }
+  ],
+  "appState": {
+    "gridSize": 20,
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {}
+}

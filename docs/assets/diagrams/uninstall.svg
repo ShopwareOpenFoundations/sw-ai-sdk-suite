@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 500" width="1100" height="500" role="img" aria-labelledby="title-uninstall">
+<title id="title-uninstall">What uninstall removes and what it keeps</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="500" fill="#ffffff"/>
+<rect x="340" y="30" width="420" height="100" rx="10" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<text x="550" y="65.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">uninstall --yes</text>
+<text x="550" y="85.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">needs .agents/sw-agentic-harness.lock</text>
+<text x="550" y="105.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">with no lock it removes nothing</text>
+<rect x="30" y="200" width="500" height="270" rx="10" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<text x="42" y="290.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Removed, for every agent at once</text>
+<text x="42" y="310.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">the sw-* folders the install created</text>
+<text x="42" y="330.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">files and config entries it wrote</text>
+<text x="42" y="350.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">Specs Editor and Tender Discovery Tool skills</text>
+<text x="42" y="370.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">tool state: var/.sw-agentic-harness/</text>
+<text x="42" y="390.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">the lock, on a run without errors</text>
+<rect x="570" y="200" width="500" height="270" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="2"/>
+<text x="582" y="260.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Kept, and listed in the output</text>
+<text x="582" y="280.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">anything at or under a symlink</text>
+<text x="582" y="300.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">files that were there before install</text>
+<text x="582" y="320.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">a config now invalid JSON or JSONC</text>
+<text x="582" y="340.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">specs/ documents, docs/project-wiki/</text>
+<text x="582" y="360.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">tests/acceptance/, plugin code</text>
+<text x="582" y="380.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.gitignore lines, the rest of var/</text>
+<text x="582" y="400.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.claude .codex .cursor .github .vscode</text>
+<text x="582" y="420.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.agents, unless the install created it</text>
+<line x1="550" y1="130" x2="280" y2="200" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="550" y1="130" x2="820" y2="200" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>
