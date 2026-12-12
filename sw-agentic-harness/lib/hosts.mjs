@@ -290,10 +290,10 @@ function planCodex(ctx) {
   out.push({
     id: `${host}:toml:${file}#agents`, host, kind: 'toml-fence',
     target: file, block: 'agents', syntax: 'toml',
-    body: renderTomlTable('[agents]', { max_concurrent_threads_per_session: 4 }),
+    body: renderTomlTable('[agents]', { max_threads: 4 }),
     conflict: agentsClash && {
       reason: `an unfenced [agents] table already exists in ${file}; TOML forbids a duplicate table header and the installer never edits your lines`,
-      remedy: `add \`max_concurrent_threads_per_session = 4\` to the existing [agents] table in ${file}`,
+      remedy: `add \`max_threads = 4\` to the existing [agents] table in ${file}`,
     },
   });
 

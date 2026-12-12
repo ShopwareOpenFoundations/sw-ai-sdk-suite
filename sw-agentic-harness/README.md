@@ -182,6 +182,7 @@ the router as `additionalContext` and always exits 0.
 | Codex | `.codex/hooks/` | `.codex/hooks.json`, no matcher | every sub-agent type |
 
 Your own hooks stay; ours sits beside them and uninstall removes only ours.
+Codex loads project `.codex/` config, hooks and rules only for a trusted project: open the project once in Codex and accept the trust prompt, or install with `--scope user`; `sw-setup` shows whether it is trusted.
 Claude Code runs the hook only in a trusted workspace. Codex asks each user to
 approve it once with `/hooks`, and the project must be trusted.
 
@@ -538,7 +539,7 @@ mechanical rather than a review habit.
 | `state: "drift"` | You (or something else) edited a file this installer wrote. It is left alone on every later run. | Nothing to fix — this is by design. Re-run `status` to confirm it is the only thing reported. |
 | A manual step for `.vscode/mcp.json` | That file is JSONC (comments or trailing commas). Rewriting it would destroy your notes, so it is never touched automatically. | Add the printed snippet to `.vscode/mcp.json` yourself, under the `servers` key. |
 | `.codex/` reported read-only | Codex's default workspace-write sandbox makes `.codex/` and `.agents/` read-only from inside a Codex session. | Run the installer from a plain shell, not from inside Codex. |
-| A manual step for `[agents]` in `.codex/config.toml` | An unfenced `[agents]` table already exists. TOML forbids a duplicate table header, and the installer never edits lines it did not write. | Add `max_concurrent_threads_per_session = 4` to your existing `[agents]` table by hand. |
+| A manual step for `[agents]` in `.codex/config.toml` | An unfenced `[agents]` table already exists. TOML forbids a duplicate table header, and the installer never edits lines it did not write. | Add `max_threads = 4` to your existing `[agents]` table by hand. |
 | An MCP server that will not start after install | Usually a stale or unpublished package version, or a registry/network problem reaching npm. | Run the server's `npx` command directly (see the registration in your host's MCP config) to see the real error; `npm i -D` the package first if the registry needs auth. |
 
 ## Licence

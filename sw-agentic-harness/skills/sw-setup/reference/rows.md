@@ -44,6 +44,15 @@ both; this skill writes nothing.
   - `[x]` when every `hooks[]` row has `state: unchanged`: `- [x] Research sub-agent routing — installed (<agents>)`, e.g. `installed (claude-code, codex)`.
   - `[ ]` otherwise: `- [ ] Research sub-agent routing — not installed (<agents>)` when a hook is missing; `— outdated (<agents>)` when one differs from the shipped version.
 
+## Codex trust
+
+One notice row, only when `codex_trust` is not `null`. Never print it otherwise.
+
+- `trusted: true`: `- [x] Codex trusts this project — yes`
+- `trusted: false`: `- [ ] Codex trusts this project — no`, then the notice: open the project once in Codex and accept the trust prompt, or install with `--scope user`.
+
+Notice only. Never ask about it, never write `~/.codex`, never run a fix. Unticked blocks nothing and is not part of the step-3 question.
+
 Labels never show CLI state words (`unchanged`, `create`, `append`, `update`, `drift`); those appear only in the step-3 Entry files table.
 
 Before the step-3 question, when either row is `[ ]`, print in this order:

@@ -43,7 +43,7 @@ npx -y {{HARNESS_PACKAGE}} status --json
 `--json` is mandatory for every call this skill makes: without it the CLI
 prints a human summary, not the object below. It prints one JSON object
 (`ok`, `next_step`, `help`, `targets`, `detected[]`, `agents[]`, `drift[]`,
-`entry_files[]`, `hooks[]`, `warnings[]`). First settle the target agents
+`entry_files[]`, `hooks[]`, `codex_trust`, `warnings[]`). First settle the target agents
 (`reference/rows.md`, Target agents); alongside, run every environment row's
 check from `reference/rows.md` — read-only, seconds each: file/directory
 existence, one version command, one `kb_status` call, one `npm view` registry
@@ -69,6 +69,7 @@ one line per configuration item the CLI's `agents[]`/`drift[]` reports:
 - [x] Target agents — claude-code (in the lock)
 - [ ] Agent entry files — not installed (AGENTS.md)
 - [x] Research sub-agent routing — installed (claude-code, codex)
+- [ ] Codex trusts this project — no
 - [ ] Installer config — .mcp.json entry: drift
 ```
 

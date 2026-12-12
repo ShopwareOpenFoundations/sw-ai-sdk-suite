@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { CONTENT_VERSION, PKG_ROOT, PKG_VERSION, SUPPORTED_CONTENT, agents, shippedBytes, skills } from '../lib/content.mjs';
 import { walk } from '../lib/fsx.mjs';
+import { splitFrontmatter, parseFrontmatter } from '../scripts/frontmatter.mjs';
 
 // Codex's effective skill-body cap. A hard gate rather than an aspiration:
 // one skill body, sized for the smallest host.
@@ -179,4 +180,17 @@ test('the package declares no runtime dependencies and no install hooks', () => 
 
 test('the content version is one we support', () => {
   assert.ok(SUPPORTED_CONTENT.includes(CONTENT_VERSION));
+});
+
+// Codex truncates a skill description past 1024 characters and warns at start-up.
+const CODEX_DESCRIPTION_CAP = 1024;
+
+test('every skill description fits the Codex description cap', () => {
+  for (const skill of skills()) {
+    const raw = readFileSync(join(PKG_ROOT, skill.root, 'SKILL.md'), 'utf8');
+    const { frontmatter } = splitFrontmatter(raw, skill.name);
+    const { description } = parseFrontmatter(frontmatter, skill.name);
+    assert.ok(description.length <= CODEX_DESCRIPTION_CAP,
+      `${skill.name} description is ${description.length} chars, over the ${CODEX_DESCRIPTION_CAP}-char Codex cap`);
+  }
 });

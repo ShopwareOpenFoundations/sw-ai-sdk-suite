@@ -15,6 +15,7 @@ import { AGENTS, buildEntryPlan, buildPlan, detectAll, hookDescriptions, install
 import { staleEntries } from './entry-files.mjs';
 import * as lockfile from './lock.mjs';
 import { dedupe, execute, isWritableState, preview, pruneDirs, revert } from './actions.mjs';
+import { codexTrusts } from './codex-trust.mjs';
 import { leftInPlace } from './left-in-place.mjs';
 import { purge } from './purge.mjs';
 import { askAgents } from './prompt.mjs';
@@ -354,6 +355,7 @@ export async function status(argv) {
     detected: detectedOf(detections),
     entry_files: entryFiles(actions, stale),
     hooks: hooksReport(ctx.agents, actions),
+    codex_trust: ctx.agents.includes('codex') && ctx.scope !== 'user' ? { trusted: codexTrusts(ctx.root) } : null,
     warnings,
     agents: agentStates, drift,
     declined: lock?.declined ?? [],

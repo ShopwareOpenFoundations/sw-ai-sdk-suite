@@ -97,6 +97,7 @@ registers the MCP servers and permission rules they depend on.
   the router text written into the file, inside a managed block.
 - \`hooks[]\`: \`{file, event, matcher, command, trust_note}\`. Each is a
   SubagentStart hook that injects the same router into research sub-agents.
+- \`codex_trust\`: \`{trusted}\` when Codex is a target (project scope), else \`null\`.
 - \`warnings[]\`.
 
 Show \`entry_files[]\`, the router and every hook \`command\` to the user

@@ -153,13 +153,13 @@ test('a rule the user deletes is declined and never re-offered', () => {
 test('an existing unfenced [agents] table becomes a manual step, not an edit', () => {
   const root = hostRepo({
     dirs: ALL_MARKERS,
-    files: { '.codex/config.toml': '[agents]\nmax_concurrent_threads_per_session = 2\n' },
+    files: { '.codex/config.toml': '[agents]\nmax_threads = 2\n' },
   });
   try {
     const body = parse(run(['apply', '--yes', ...ALL_AGENT_FLAGS, '--root', root]));
     assert.equal(body.summary.manual, 1);
-    assert.match(body.manual[0].remedy, /max_concurrent_threads_per_session = 4/);
-    assert.match(readText(root, '.codex/config.toml'), /max_concurrent_threads_per_session = 2/);
+    assert.match(body.manual[0].remedy, /max_threads = 4/);
+    assert.match(readText(root, '.codex/config.toml'), /max_threads = 2/);
     assert.match(body.next_step, /manual/);
   } finally { cleanup(root); }
 });
