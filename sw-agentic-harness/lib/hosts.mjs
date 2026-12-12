@@ -277,6 +277,8 @@ function planCodex(ctx) {
     target: file, block: 'mcp_servers', syntax: 'toml',
     body: servers.map((s) => renderTomlTable(`[mcp_servers.${s.name}]`, {
       command: s.command, args: s.args, type: undefined,
+      // The KB server is read-only; `codex exec` cancels its tools without this.
+      default_tools_approval_mode: s.name === 'ShopwareDevKnowledgeBase' ? 'approve' : undefined,
     })).join('\n\n'),
     conflict: clash && {
       reason: `a \`[mcp_servers.${clash.name}]\` table already exists outside our managed block, and TOML forbids a duplicate table header`,

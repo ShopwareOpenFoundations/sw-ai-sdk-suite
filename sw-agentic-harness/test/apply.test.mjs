@@ -45,6 +45,19 @@ test('both MCP servers land in every host config', () => {
   } finally { cleanup(root); }
 });
 
+test('Codex config pre-approves the KB server only, and uninstall removes it', () => {
+  const { root } = install();
+  try {
+    const toml = readText(root, '.codex/config.toml');
+    const kb = toml.split('[mcp_servers.ShopwareDevKnowledgeBase]')[1].split(/\n\[/)[0];
+    const pw = toml.split('[mcp_servers.playwright]')[1].split(/\n\[/)[0];
+    assert.match(kb, /default_tools_approval_mode = "approve"/);
+    assert.doesNotMatch(pw, /default_tools_approval_mode/);
+    parse(run(['uninstall', '--yes', '--root', root]));
+    assert.ok(!exists(root, '.codex/config.toml') || !/default_tools_approval_mode/.test(readText(root, '.codex/config.toml')));
+  } finally { cleanup(root); }
+});
+
 test('a second apply rewrites nothing — mtimes are unchanged', () => {
   const { root } = install();
   try {

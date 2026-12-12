@@ -337,6 +337,8 @@ Both servers are written into each host's own MCP config (`.mcp.json`,
 `.codex/config.toml`, `.vscode/mcp.json`, `.cursor/mcp.json`) at `apply` time,
 from `project/config/mcp-servers.json`. The package holds no `mcp.json` or
 `.mcp.json` of its own.
+In `.codex/config.toml` the KB tools are pre-approved (`default_tools_approval_mode = "approve"`)
+because the KB server is read-only; other servers still ask.
 
 ### The `@latest` exception
 
