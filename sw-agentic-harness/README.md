@@ -519,6 +519,12 @@ explicit targets.
 `scripts/` is developer tooling, run by hand and by CI. It is not in the
 published tarball and never runs on a user's machine.
 
+### Publishing
+
+This folder is the published package; its `package.json` has no `private` field.
+A `harness-v<x.y.z>` tag runs `.github/workflows/release.yml` at the repository root, which publishes over npm trusted publishing.
+Run `node scripts/check-pack.mjs` first to check the tarball.
+
 ### The plugin manifests
 
 `plugin.json`, `.claude-plugin/plugin.json` and the repository root's

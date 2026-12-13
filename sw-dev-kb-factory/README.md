@@ -114,6 +114,13 @@ continues — that is deliberate: a missing optional input degrades the run rath
 and the committed `wiki/platform/func/` layer stays usable either way. Full detail:
 [`docs/sources.md`](docs/sources.md).
 
+### Publishing
+
+Publish the staged folder that `node scripts/pack.mjs --stage-out dist-stage` builds, never this folder:
+the source `package.json` is `"private": true`, and the staged copy drops it.
+A `kb-v<x.y.z>` tag runs `.github/workflows/release.yml`, which publishes from the staged folder with
+`--provenance` over npm trusted publishing.
+
 ## Documentation
 
 - [`docs/producer-manual.md`](docs/producer-manual.md) — building, code-checking, verifying and
