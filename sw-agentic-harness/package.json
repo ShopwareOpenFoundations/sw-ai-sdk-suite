@@ -1,6 +1,6 @@
 {
   "name": "@shopware-ag/sw-agentic-harness",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "description": "Shopware 6 agentic harness: sw-* skills and sub-agents, plus an installer that writes them into Claude Code, Codex, GitHub Copilot and Cursor.",
   "license": "MIT",
   "author": "ShopwareOpenFoundations",

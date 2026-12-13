@@ -7,6 +7,10 @@ release.
 
 ## [Unreleased]
 
+## [0.1.20] - 2026-12-13
+
+### Changed
+
 - Docs: README "Publishing" note on the tag-driven release and the pack check.
 
 ## [0.1.19] - 2026-12-13
