@@ -5,6 +5,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-13
+
+### Changed
+
 - Docs: README "Publishing" note on the staged-folder publish and the tag-driven release.
 
 ## [0.1.9] - 2026-12-13
