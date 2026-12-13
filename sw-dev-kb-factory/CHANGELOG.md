@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-13
+
+### Changed
+
+- Phase 1 and Phase 2 of the repository topology change (PRD-0013).
+
 ## [0.1.8] - 2026-12-09
 
 ### Added
