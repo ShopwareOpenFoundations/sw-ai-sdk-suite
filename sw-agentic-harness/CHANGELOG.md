@@ -7,6 +7,14 @@ release.
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-13
+
+### Changed
+
+- Include the Codex approval config for the SW Dev KB.
+- AH E2E test-run fixes: Codex project access status, Windows path fixes.
+- Phase 2 of the repository topology change.
+
 ## [0.1.18] - 2026-12-09
 
 ### Changed
