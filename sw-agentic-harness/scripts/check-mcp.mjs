@@ -4,8 +4,8 @@
 // in the version number in project/config/mcp-servers.json.
 //
 // Unlike every other script under scripts/, THIS ONE REACHES THE NETWORK:
-// a bare `npx <pkg>@latest` fetches the package from the registry on a
-// cold cache. That is the point — a dead published build must fail here,
+// a bare `npx <pkg>@<pinned version>` fetches the package from the registry
+// on a cold cache. That is the point — a dead published build must fail here,
 // before `npm publish` runs — but it means this script has no place in a
 // normal PR run; see .github/workflows/ci.yml and release.yml.
 //

@@ -3,7 +3,8 @@
   "version": "0.1.20",
   "description": "Shopware 6 agentic harness: sw-* skills and sub-agents, plus an installer that writes them into Claude Code, Codex, GitHub Copilot and Cursor.",
   "license": "MIT",
-  "author": "ShopwareOpenFoundations",
+  "author": "Denis Turkov",
+  "contributors": [{ "name": "Denis Turkov", "email": "denis.turkov@execuro.com", "url": "https://execuro.com" }],
   "homepage": "https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/tree/master/sw-agentic-harness#readme",
   "repository": {
     "type": "git",

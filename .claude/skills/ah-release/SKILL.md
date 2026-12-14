@@ -30,6 +30,7 @@ For every unit in `reference/units.md`, with its tag prefix `<prefix>`:
 - Last tag: `git describe --tags --abbrev=0 --match '<prefix>-v*'` (or `git tag --list '<prefix>-v*' --sort=-v:refname | head -1`). No tag → report "no baseline tag" and treat the unit as not releasable until the maintainer creates it.
 - Commits since: `git log --oneline <tag>..HEAD -- <folder>`.
 - Dirty: `git status --porcelain -- <folder>`.
+- Harness only: run the cross-pin check in its row; a failure → **blocked** with that reason.
 
 Classify:
 
@@ -62,7 +63,7 @@ Describe, never advise. Do not recommend for or against a release, do not call o
 
 Read the unit's row in `reference/units.md` first — it lists every file that carries a version, the build or generator to run, and the one version check. Run the unit's commands from its folder; paths in the row are relative to it.
 
-a. **Versions.** Write the new version into `package.json` and every other file in the row. Run the row's generator or build so tracked artifacts that inline the version (a bundled `dist/`) carry the new one. Then `grep -rn "<package name>@<old version>" <folder>` and update the self-pins it finds — this unit's own package name only, never another unit's pin.
+a. **Versions.** Write the new version into `package.json` and every other file in the row. Run the row's generator or build so tracked artifacts that inline the version (a bundled `dist/`) carry the new one. Then `grep -rn "<package name>@<old version>" <folder>` and update the self-pins it finds — this unit's own package name only, never another unit's pin. The row's "Cross-pins it owns" entry is the unit's own: write it too. A KB released in the same run is not on npm yet: the harness keeps the version step 1 checked; report the gap under the table.
 b. **CHANGELOG.** Move what sits under `## [Unreleased]` into a new `## [<new>] - <today>` heading, and write the entry from the commit subjects since the unit's tag that touch its folder. Keep `## [Unreleased]` in place and empty, and update the compare link at the bottom if the file has one.
 c. **Version check only.** Run the single check named in the row, then `grep -rn "<package name>@<old version>" <folder>` once more — a hit is a missed pin. Never run the unit's test suite, linters or pack: correctness is the user's gate before the release, and CI re-runs everything against the tag. A failure or a hit → stop this unit, nothing committed, nothing tagged; continue with the next ticked unit and record the failure in the table.
 d. **Commit.** `git add <the explicit paths touched in a–b>` — never `-A`, never `.` — then commit with a message of **at most 12 lines**:
@@ -88,7 +89,7 @@ One table, every unit, one line each — nothing else:
 | `<unit>` | nothing to release — HEAD is `<tag>` |
 | `<unit>` | not released — no baseline tag |
 
-Add at most two lines under it: any cross-pin follow-up the released rows name, and the command consumers now run — `npx -y <package name>@latest apply --yes` for the harness plugin, `npx -y <package name>@latest` for the KB factory.
+Add at most two lines under it: any cross-pin follow-up the released rows name, and the command consumers now run — `npx -y <package name>@latest apply --yes` for the harness plugin; for the KB factory none: consumers get it with the next harness release, so name the harness pin it leaves behind.
 
 ## Boundaries
 
@@ -98,5 +99,5 @@ Add at most two lines under it: any cross-pin follow-up the released rows name, 
 - Never publishes to npm; the tag is the only publish trigger.
 - Never raises minor or major unless the user ticked that label, and never re-tags an existing version.
 - Never runs functional, acceptance or performance tests, linters or packs — only the version check named in the unit's row, plus the generator or build that row names as producing a tracked version-carrying file.
-- Never edits one unit while releasing another — cross-pin updates are reported, not applied, even when both are ticked in the same run.
+- Never edits one unit while releasing another. A unit writes only the cross-pins its own row owns, inside its own folder; any other cross-pin update is reported, not applied.
 - Never adds AI or tool attribution, or any co-author, to a commit it writes.

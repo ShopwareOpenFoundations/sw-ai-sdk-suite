@@ -7,6 +7,10 @@ release.
 
 ## [Unreleased]
 
+### Changed
+
+- MCP servers are registered with exact versions (playwright 0.0.87, KB 0.1.10) instead of `@latest`. They update with the harness and `apply`, no longer on every launch.
+
 ## [0.1.20] - 2026-12-13
 
 ### Changed

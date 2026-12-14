@@ -131,8 +131,8 @@ any more. The CLI removes it on `apply`.
   `@shopware-ag/sw-dev-knowledge-base-mcp` package — nobody
   consuming this package builds one. If `platform` is not `implemented`,
   check the registration first: does `.mcp.json` list the
-  `ShopwareDevKnowledgeBase` entry, and is `sw-dev-knowledge-base-mcp`
-  current? The fix is to re-run the installer CLI's `apply --yes`, or bump
+  `ShopwareDevKnowledgeBase` entry, and is the harness current (it pins the
+  `sw-dev-knowledge-base-mcp` version)? The fix is to re-run the installer CLI's `apply --yes`, or bump
   the `sw-dev-knowledge-base-mcp` package to a version that ships the
   corpus — never build one locally.
 - **Blocks:** `sw-design-requirements` (stock-behaviour lookup),
@@ -242,8 +242,8 @@ any more. The CLI removes it on `apply`.
 ## 11. Package updates (optional)
 
 This row covers **the harness package only**. The KB MCP is excluded — it is
-registered as `@latest` and re-resolves on every host launch, so there is
-nothing to update (see row 4). The two visual editors ship inside the harness package, so
+pinned by the harness, so its version follows the harness and updating the
+harness updates it (see row 4). The two visual editors ship inside the harness package, so
 their version is the harness version. Never report an editor version here.
 
 This row never blocks readiness. The update is its own choice in step 3, never

@@ -2,17 +2,17 @@
   "servers": [
     {
       "name": "playwright",
-      "package": "@playwright/mcp@latest",
-      "args": ["-y", "@playwright/mcp@latest"],
-      "tracksLatestBecause": "a browser driver ships stale if pinned"
+      "package": "@playwright/mcp@0.0.87",
+      "args": ["-y", "@playwright/mcp@0.0.87"],
+      "pinnedBecause": "exact pin required; moved by a deliberate edit"
     },
     {
       "name": "ShopwareDevKnowledgeBase",
-      "package": "@shopware-ag/sw-dev-knowledge-base-mcp@latest",
-      "args": ["-y", "@shopware-ag/sw-dev-knowledge-base-mcp@latest"],
+      "package": "@shopware-ag/sw-dev-knowledge-base-mcp@0.1.10",
+      "args": ["-y", "@shopware-ag/sw-dev-knowledge-base-mcp@0.1.10"],
       "projectWikiFlag": "--project-wiki",
       "projectWikiDefault": "docs/project-wiki",
-      "tracksLatestBecause": "a documentation corpus ships stale if pinned"
+      "pinnedBecause": "exact pin required; moved by ah-release on a harness release"
     }
   ]
 }

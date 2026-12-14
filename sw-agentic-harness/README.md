@@ -278,7 +278,7 @@ Two things update on different schedules.
 | What | How it updates |
 | --- | --- |
 | This package — skills, sub-agents, permission rules, MCP registrations | `npx -y @shopware-ag/sw-agentic-harness@latest install` |
-| The MCP servers (`ShopwareDevKnowledgeBase`, `playwright`) | By themselves. They are registered as `@latest`, so your agent fetches the newest build the next time it starts one. Nothing to run. |
+| The MCP servers (`ShopwareDevKnowledgeBase`, `playwright`) | With this package. They are registered at exact versions, so updating the harness and re-running `apply` moves them. |
 
 ### The editors
 
@@ -340,21 +340,22 @@ from `project/config/mcp-servers.json`. The package holds no `mcp.json` or
 In `.codex/config.toml` the KB tools are pre-approved (`default_tools_approval_mode = "approve"`)
 because the KB server is read-only; other servers still ask.
 
-### The `@latest` exception
+### Pinned servers
 
-`playwright` and `ShopwareDevKnowledgeBase` are registered as `@latest`; every
-other pinned thing in this package is pinned exactly. That is deliberate: a
-browser driver and a documentation corpus both ship stale if pinned, and
-staleness there is a worse failure than a version drifting under you.
+`playwright` and `ShopwareDevKnowledgeBase` are registered at exact versions,
+never `@latest`, a dist-tag or a range. The knowledge-base pin follows the
+knowledge-base release and moves when the harness is released. The `playwright`
+pin moves only by a deliberate edit in `project/config/mcp-servers.json`.
 
 ### Version rule
 
 - The harness is pinned: every call an installed skill makes runs
   `@shopware-ag/sw-agentic-harness@<version>`, the version that installed it.
   A harness update is a deliberate change to the project.
-- The knowledge base runs at `@latest`: every MCP entry calls
-  `@shopware-ag/sw-dev-knowledge-base-mcp@latest`. No installed file pins it to
-  a version; a project gets each release on the next host start.
+- The knowledge base is pinned too: every MCP entry calls
+  `@shopware-ag/sw-dev-knowledge-base-mcp@<version>`, the version this harness
+  release carries. A project gets a new release by updating the harness and
+  re-running `apply`.
 
 ### The permission rules
 
@@ -552,5 +553,4 @@ mechanical rather than a review habit.
 
 ## Licence
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Execuro UG
-(haftungsbeschränkt).
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 shopware AG.

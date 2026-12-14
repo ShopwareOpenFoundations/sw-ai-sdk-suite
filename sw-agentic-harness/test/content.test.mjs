@@ -159,7 +159,9 @@ test('the package holds no mcp.json or .mcp.json; the installer writes the MCP e
   assert.ok(!files.includes('mcp.json') && !files.includes('.mcp.json'));
   const servers = JSON.parse(readFileSync(join(PKG_ROOT, 'project', 'config', 'mcp-servers.json'), 'utf8')).servers;
   assert.deepEqual(servers.map((s) => s.name), ['playwright', 'ShopwareDevKnowledgeBase']);
-  assert.ok(servers.find((s) => s.name === 'ShopwareDevKnowledgeBase').args.includes('@shopware-ag/sw-dev-knowledge-base-mcp@latest'));
+  const kb = servers.find((s) => s.name === 'ShopwareDevKnowledgeBase');
+  assert.match(kb.package, /^@shopware-ag\/sw-dev-knowledge-base-mcp@\d+\.\d+\.\d+$/);
+  assert.ok(kb.args.includes(kb.package));
 });
 
 test('the root manifest carries no dead vendor extension', () => {

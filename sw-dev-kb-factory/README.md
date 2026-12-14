@@ -135,5 +135,5 @@ A `kb-v<x.y.z>` tag runs `.github/workflows/release.yml`, which publishes from t
 
 ## Licence
 
-[MIT](LICENSE), Execuro UG (haftungsbeschränkt). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+[MIT](LICENSE), shopware AG. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 for the licences of the third-party code inlined into `dist/server.js`.

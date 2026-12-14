@@ -4,7 +4,8 @@
   "description": "ShopwareDevKnowledgeBase - read-only STDIO MCP server over a local LLM wiki (list_docs, grep_docs, read_doc, kb_status)",
   "private": true,
   "license": "MIT",
-  "author": "ShopwareOpenFoundations",
+  "author": "Denis Turkov",
+  "contributors": [{ "name": "Denis Turkov", "email": "denis.turkov@execuro.com", "url": "https://execuro.com" }],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite.git",
