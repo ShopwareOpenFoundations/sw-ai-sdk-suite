@@ -10,10 +10,11 @@ import * as out from './out.mjs';
 import {
   CONTENT_VERSION, LOCK_DIR, LOCK_FILE, PKG_NAME, PKG_VERSION, agents, skills,
 } from './content.mjs';
-import { exists, isWritable, abs, hasSymlink, lexists, linkedPath, removePath } from './fsx.mjs';
+import { exists, isWritable, abs, hasSymlink, lexists, linkedPath, readTextMaybe, removePath } from './fsx.mjs';
 import { AGENTS, buildEntryPlan, buildPlan, detectAll, hookDescriptions, installedCounts, skillsDir } from './hosts.mjs';
 import { staleEntries } from './entry-files.mjs';
 import * as lockfile from './lock.mjs';
+import { dropCursorCopies, switchToPlugin } from './mode.mjs';
 import { dedupe, execute, isWritableState, preview, pruneDirs, revert } from './actions.mjs';
 import { codexTrusts } from './codex-trust.mjs';
 import { leftInPlace } from './left-in-place.mjs';
@@ -23,6 +24,7 @@ import { RESTART } from './render.mjs';
 import { dirname } from 'node:path';
 
 const RUN = 'sw-agentic-harness';
+const PLUGIN_INSTALL = '/plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem';
 
 class UsageError extends Error {
   constructor(message, help) { super(message); this.help = help; }
@@ -37,12 +39,16 @@ export function buildContext(argv, command) {
   let projectWiki;
   let asJson = false;
   let verbose = false;
+  let configOnly = false;
+  let switchMode = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--yes' || arg === '-y') { yes = true; continue; }
     if (arg === '--json') { asJson = true; continue; }
     if (arg === '--verbose') { verbose = true; continue; }
+    if (arg === '--config-only' && (command === 'apply' || command === 'install')) { configOnly = true; continue; }
+    if (arg === '--switch' && (command === 'apply' || command === 'install')) { switchMode = true; continue; }
     if (arg === '--agent' && command === 'uninstall') {
       throw new UsageError('unknown option --agent: uninstall covers every agent; nothing was removed',
         [`${RUN} uninstall --yes`, `${RUN} agents`]);
@@ -62,6 +68,11 @@ export function buildContext(argv, command) {
         throw new UsageError(`unknown --scope ${value ?? '(missing)'}`,
           [`${RUN} ${command} --scope project`, `${RUN} ${command} --scope user`]);
       }
+      if (value === 'user' && ['install', 'apply', 'plan'].includes(command)) {
+        throw new UsageError(
+          `--scope user is removed for ${command}: install the Claude Code plugin per user (${PLUGIN_INSTALL}); Codex, Copilot and Cursor install per project`,
+          [PLUGIN_INSTALL, `${RUN} ${command} --scope project`]);
+      }
       scope = value;
       continue;
     }
@@ -79,7 +90,8 @@ export function buildContext(argv, command) {
   if (!exists(root)) throw new UsageError(`--root does not exist: ${root}`, [`${RUN} ${command} --root .`]);
 
   return {
-    root, scope, yes, projectWiki, json: asJson, verbose,
+    root, scope, yes, projectWiki, json: asJson, verbose, configOnly, switchMode,
+    modes: { 'claude-code': 'installer' },
     // Empty means "nothing chosen yet" — resolveAgents() applies the
     // per-command fallback once the lock (and, for apply/install, a TTY)
     // is available to consult.
@@ -139,7 +151,34 @@ function head(ctx, extra = {}) {
 
 function loadLock(ctx) {
   ctx.lock = lockfile.read(ctx.root, ctx.scope);
+  ctx.modes = { 'claude-code': lockfile.modeOf(ctx.lock, 'claude-code') ?? 'installer' };
   return ctx.lock;
+}
+
+/**
+ * The mode each run applies. A recorded mode is kept; only `--switch` changes it.
+ * `--config-only` is the project step for Claude Code in plugin mode.
+ */
+function resolveModes(ctx, lock) {
+  const recorded = lockfile.modeOf(lock, 'claude-code');
+  const modes = { 'claude-code': recorded ?? 'installer' };
+  let switching = null;
+  if (ctx.configOnly) {
+    if (ctx.agents.length !== 1 || ctx.agents[0] !== 'claude-code') {
+      throw new UsageError('--config-only is the Claude Code plugin project step and takes exactly --agent claude-code',
+        [`${RUN} apply --yes --config-only --agent claude-code`]);
+    }
+    if (recorded === 'installer' && !ctx.switchMode) {
+      throw new UsageError('the lock records Claude Code in installer mode; --config-only changes it to plugin mode and needs --switch',
+        [`${RUN} apply --yes --config-only --switch --agent claude-code`]);
+    }
+    if (recorded === 'installer') switching = 'plugin';
+    modes['claude-code'] = 'plugin';
+  } else if (recorded === 'plugin' && ctx.switchMode && ctx.agents.includes('claude-code')) {
+    modes['claude-code'] = 'installer';
+    switching = 'installer';
+  }
+  return { modes, switching };
 }
 
 /**
@@ -209,8 +248,8 @@ function entryFiles(actions, stale) {
 }
 
 /** The SubagentStart hooks for the selected agents, with the state of each registration. */
-function hooksReport(ids, actions) {
-  return hookDescriptions(ids).map(({ host, ...hook }) => ({
+function hooksReport(ids, actions, ctx) {
+  return hookDescriptions(ids, ctx).map(({ host, ...hook }) => ({
     ...hook,
     state: actions.find((a) => a.host === host && a.target === hook.file && a.pointer === `/hooks/${hook.event}`)?.state ?? null,
   }));
@@ -284,6 +323,27 @@ export async function agentsCommand(argv) {
 
 // ------------------------------------------------------------------ status
 
+const PLUGIN_WARNING = 'Claude Code is in plugin mode: config only. To switch back: apply --yes --switch --agent claude-code.';
+
+/** Add the plugin-mode notice when a plain run covers Claude Code in plugin mode. */
+function withModeWarning(warnings, ctx) {
+  return ctx.modes['claude-code'] === 'plugin' && !ctx.configOnly && ctx.agents.includes('claude-code')
+    ? [...warnings, PLUGIN_WARNING] : warnings;
+}
+
+/** A leftover per-user installer lock under $HOME, or null. Read-only; project scope only. */
+function userScopeInstall(ctx) {
+  if (ctx.scope === 'user') return null;
+  const path = abs(homedir(), LOCK_FILE);
+  const leftover = { lock: `~/${LOCK_FILE}`, version: null };
+  try {
+    if (!lexists(path)) return null;
+    const found = readTextMaybe(path);
+    if (found !== null) leftover.version = JSON.parse(found.text).version ?? null;
+  } catch (e) { if (e?.code === 'ENOTDIR') return null; /* otherwise unreadable: still a leftover */ }
+  return leftover;
+}
+
 export async function status(argv) {
   const ctx = buildContext(argv, 'status');
   let lock = null;
@@ -318,7 +378,8 @@ export async function status(argv) {
       else state = lock?.agents?.[d.id] ? 'drift' : 'not-installed';
     }
     return {
-      id: d.id, detected: d.detected, evidence: d.evidence, targeted, marker: d.marker, writable: d.writable,
+      id: d.id, mode: ctx.modes[d.id] ?? 'installer',
+      detected: d.detected, evidence: d.evidence, targeted, marker: d.marker, writable: d.writable,
       skills_dir: skillsDir(d.id, ctx),
       installed: installedCounts(d.id, ctx), state, notes: d.notes,
     };
@@ -350,13 +411,14 @@ export async function status(argv) {
     targets: targetsOf(lock),
     candidates,
     lock_file: LOCK_FILE,
+    user_scope_install: userScopeInstall(ctx),
     help: [`${RUN} plan`, `${RUN} apply --yes`, `${RUN} guide`],
     inventory: { skills: skills().length, agents: agents().length },
     detected: detectedOf(detections),
     entry_files: entryFiles(actions, stale),
-    hooks: hooksReport(ctx.agents, actions),
+    hooks: hooksReport(ctx.agents, actions, ctx),
     codex_trust: ctx.agents.includes('codex') && ctx.scope !== 'user' ? { trusted: codexTrusts(ctx.root) } : null,
-    warnings,
+    warnings: withModeWarning(warnings, ctx),
     agents: agentStates, drift,
     declined: lock?.declined ?? [],
     manual: lock?.manual ?? [],
@@ -397,8 +459,8 @@ export async function plan(argv) {
     help: [`${RUN} apply --yes`, ...ctx.agents.map((a) => `${RUN} apply --yes --agent ${a}`)],
     detected: detectedOf(detections),
     entry_files: entryFiles(actions, stale),
-    hooks: hooksReport(ctx.agents, actions),
-    warnings,
+    hooks: hooksReport(ctx.agents, actions, ctx),
+    warnings: withModeWarning(warnings, ctx),
     actions: actions.map(publicAction),
     errors,
   }));
@@ -442,11 +504,33 @@ export async function apply(argv, label = 'apply') {
     });
   }
 
-  const { actions, errors, stale } = previewAll(ctx);
+  const anchor = [...ctx.agents];
+  const { modes, switching } = resolveModes(ctx, lock);
+  ctx.modes = modes;
+  const kept = [];
+  const removedFiles = [];
+  const errors = [];
+  if (switching === 'plugin') {
+    const released = switchToPlugin(lock, ctx);
+    lock = released.lock;
+    ctx.lock = lock;
+    kept.push(...released.kept);
+    removedFiles.push(...released.removed);
+    errors.push(...released.errors);
+  }
+  // Claude Code's trees are gone in plugin mode, so a recorded Cursor target gets its own copies in this run.
+  if ((ctx.configOnly || switching === 'plugin') && !ctx.agents.includes('cursor')
+    && [...(lock.targets ?? []), ...Object.keys(lock.agents ?? {})].includes('cursor')) {
+    ctx.agents = [...ctx.agents, 'cursor'];
+  }
+
+  const previewed = previewAll(ctx);
+  const { actions, stale } = previewed;
+  errors.push(...previewed.errors);
   const retiring = retire(stale, lock, ctx, errors);
   lock = retiring.lock;
   const results = [];
-  const perAgent = new Map(ctx.agents.map((a) => [a, { id: a, created: 0, updated: 0, unchanged: 0, failed: 0 }]));
+  const perAgent = new Map(ctx.agents.map((a) => [a, { id: a, mode: ctx.modes[a] ?? 'installer', created: 0, updated: 0, unchanged: 0, failed: 0 }]));
   const manual = [];
 
   for (const action of actions) {
@@ -489,12 +573,19 @@ export async function apply(argv, label = 'apply') {
   for (const entry of manual) {
     lock = lockfile.record(lock, [{ kind: 'manual', target: entry.target, remedy: entry.remedy }]);
   }
+  if (switching === 'installer') {
+    const released = dropCursorCopies(lock, ctx);
+    lock = released.lock;
+    kept.push(...released.kept);
+    removedFiles.push(...released.removed);
+    errors.push(...released.errors);
+  }
   for (const agent of ctx.agents) {
-    lock = { ...lock, agents: { ...lock.agents, [agent]: { version: PKG_VERSION } } };
+    lock = { ...lock, agents: { ...lock.agents, [agent]: { version: PKG_VERSION, mode: ctx.modes[agent] ?? 'installer' } } };
   }
   // The first explicit choice becomes the project's target agents.
   if ((resolved.source === 'flag' && !lock.targets.length) || resolved.source === 'picker') {
-    lock = lockfile.setTargets(lock, ctx.agents);
+    lock = lockfile.setTargets(lock, anchor);
   }
   lockfile.write(ctx.root, { ...lock, package: PKG_NAME, version: PKG_VERSION });
 
@@ -519,6 +610,8 @@ export async function apply(argv, label = 'apply') {
   const body = head(ctx, {
     summary, lock_file: LOCK_FILE, next_step: next, help,
     agents: [...perAgent.values()], actions: results, manual, errors,
+    switched: switching, removed: removedFiles, kept,
+    warnings: withModeWarning(previewed.warnings, ctx),
     ...(retiring.retired.length ? { retired: retiring.retired } : {}),
   });
   return summary.failed ? out.failure(label, `${summary.failed} change(s) failed`, body) : out.ok(label, body);
@@ -585,10 +678,12 @@ export async function uninstall(argv) {
   }
   const under = (list, target) => list.some((d) => target.startsWith(`${d}/`));
 
+  // A config file any of our entries created is ours to delete once empty, even where a mode switch re-recorded another entry with created_file false.
+  const createdTargets = new Set(lockfile.entries(lock).filter((e) => e.kind !== 'file-copy' && e.created_file).map((e) => e.target));
   for (const entry of lockfile.entries(lock)) {
     if (under(gone, entry.target) || under(keptDirs, entry.target)) continue;
     try {
-      const result = revert(entry, ctx);
+      const result = revert(createdTargets.has(entry.target) ? { ...entry, created_file: true } : entry, ctx);
       if (result.state === 'removed') removed += 1;
       else if (result.state === 'reverted') reverted += 1;
       else if (result.state === 'kept') kept.push(result);

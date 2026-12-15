@@ -28,8 +28,8 @@ registers the MCP servers and permission rules they depend on.
    \`${RUN} install --agent <a>\` commands as \`help\` rather than guess or
    hang — Codex's question tool does not block outside Plan mode, and CI has
    no terminal, so a skill invoking this must always pass \`--agent\`.
-   The install writes one lock, \`.agents/sw-agentic-harness.lock\` (\`~/.agents/\`
-   under \`--scope user\`). Commit it with the installed files: it is never
+   The install writes one lock, \`.agents/sw-agentic-harness.lock\`, with the
+   mode of each agent (\`installer\` or \`plugin\`). Commit it with the installed files: it is never
    gitignored, holds no per-machine value, and carries the target agents, so a
    fresh clone installs for the same agents without asking. The KB MCP entry's
    \`--project-wiki\` is \`docs/project-wiki\` unless \`--project-wiki <path>\`
@@ -71,7 +71,7 @@ registers the MCP servers and permission rules they depend on.
    \`specs/\` documents, \`docs/project-wiki/\`, \`tests/acceptance/\`, plugin code
    and test scaffolds, \`.gitignore\` lines, your own entry-file and config
    content, or anything else under \`var/\`; \`left_in_place\` lists what exists of
-   them (empty under \`--scope user\`).
+   them (empty under \`--scope user\`, which only removes an older per-user install).
 
 ## Flags
 
@@ -81,7 +81,12 @@ registers the MCP servers and permission rules they depend on.
                                              invoking \`install\`/\`apply\` must
                                              always pass it, since it has no
                                              terminal
-  --scope project|user                      default: project
+  --config-only                             Claude Code plugin project step
+                                             (with --agent claude-code only)
+  --switch                                  allow a Claude Code mode change
+  --scope project|user                      status and uninstall only;
+                                             install, apply and plan are
+                                             per project
   --root <path>                             default: the current directory
   --json                                    print the result object instead of
                                              the human summary — a skill or

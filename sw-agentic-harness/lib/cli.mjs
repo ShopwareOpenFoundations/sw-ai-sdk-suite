@@ -5,7 +5,7 @@
 // looks at process.argv, so the dispatch works identically whether the package
 // is reached directly, through npm's .bin symlink, or through `npx`.
 
-import * as out from '../lib/out.mjs';
+import * as out from './out.mjs';
 
 // A consumer that stops reading (`| head`, a truncating harness) closes our
 // stdout, and the next write raises EPIPE. That is the reader's choice, not an
@@ -18,13 +18,13 @@ for (const stream of [process.stdout, process.stderr]) {
 }
 
 const COMMANDS = {
-  status: async () => (await import('../lib/commands.mjs')).status,
-  plan: async () => (await import('../lib/commands.mjs')).plan,
-  apply: async () => (await import('../lib/commands.mjs')).apply,
-  install: async () => (await import('../lib/commands.mjs')).install,
-  uninstall: async () => (await import('../lib/commands.mjs')).uninstall,
-  agents: async () => (await import('../lib/commands.mjs')).agentsCommand,
-  guide: async () => (await import('../lib/guide.mjs')).main,
+  status: async () => (await import('./commands.mjs')).status,
+  plan: async () => (await import('./commands.mjs')).plan,
+  apply: async () => (await import('./commands.mjs')).apply,
+  install: async () => (await import('./commands.mjs')).install,
+  uninstall: async () => (await import('./commands.mjs')).uninstall,
+  agents: async () => (await import('./commands.mjs')).agentsCommand,
+  guide: async () => (await import('./guide.mjs')).main,
 };
 
 // The two editors ship inside this package. Each keeps its own command table
@@ -39,10 +39,10 @@ const USAGE = `usage: sw-agentic-harness <command> [options]
        sw-agentic-harness sw-specs-editor <command> [options]
        sw-agentic-harness sw-tender-discovery-tool <command> [options]
 
-  install    [--agent <a>] [--scope project|user] [--root <path>]
+  install    [--agent <a>] [--config-only] [--switch] [--root <path>]
   status     [--agent <a>] [--scope project|user] [--root <path>]
-  plan       [--agent <a>] [--scope project|user] [--root <path>]
-  apply      --yes [--agent <a>] [--scope project|user] [--root <path>]
+  plan       [--agent <a>] [--root <path>]
+  apply      --yes [--agent <a>] [--config-only] [--switch] [--root <path>]
   uninstall  --yes [--scope project|user] [--root <path>]
   agents     [--agent <a> ...] [--scope project|user] [--root <path>]
              show, or with --agent anchor, the project's target agents
@@ -62,8 +62,15 @@ const USAGE = `usage: sw-agentic-harness <command> [options]
   anchored agents when there are any; uninstall always covers every agent
   and prunes them from the anchored targets.
 
-  --scope defaults to project: nothing is written under your home directory
-  unless you ask for it. --root defaults to the current directory.
+  --config-only is the Claude Code plugin project step: lock, MCP servers,
+  rules and router entry, no skills, sub-agents or hook. It takes exactly
+  --agent claude-code. --switch allows a Claude Code mode change: with
+  --config-only, installer to plugin; with apply alone, plugin back to
+  installer. Without --switch each agent keeps its recorded mode.
+
+  --scope user stays on status and uninstall only; install, apply and plan
+  write per project. For a per-user Claude Code install use the plugin.
+  --root defaults to the current directory.
 
   sw-specs-editor and sw-tender-discovery-tool are the two visual editors
   that ship in this package; each takes its own commands, listed by

@@ -246,7 +246,7 @@ test('the lock is committed with the install: never gitignored, no per-machine v
       assert.ok(!text.includes(key), `${key} is a per-machine value`);
     }
     assert.ok(!text.includes(root), 'no absolute path');
-    assert.deepEqual(lock.agents['claude-code'], { version: lock.version });
+    assert.deepEqual(lock.agents['claude-code'], { version: lock.version, mode: 'installer' });
   } finally { cleanup(root); }
 });
 

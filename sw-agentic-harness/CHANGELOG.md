@@ -7,9 +7,26 @@ release.
 
 ## [Unreleased]
 
+### Added
+
+- Claude Code plugin channel: `sw-ecosystem-agentic-harness` from the marketplace `shopwareopenfoundations-sw-ecosystem`; the plugin carries the skills, sub-agents and a routing hook that stays silent outside a project holding the lock.
+- `apply --config-only`, the project step for Claude Code in plugin mode: lock, MCP servers, rules, sandbox setting and router block, no skills or sub-agents.
+- One mode per host in the lock (`agents.<host>.mode`, `installer` or `plugin`; no mode reads as `installer`), reported by `status`, and `--switch` to change Claude Code's mode.
+- A plugin switch (`enabledPlugins` `false`) written into `.claude/settings.json` by a full Claude Code `apply`, so a developer's user-level plugin does not load a second copy.
+- `PRIVACY.md`, the plugin icon, and README sections on distribution, network and data, support, example prompts and review.
+- A "Names" paragraph in every `SKILL.md`: bare sub-agent and skill names resolve to the plugin-prefixed name.
+
 ### Changed
 
+- The installer CLI moved from `bin/cli.mjs` to `lib/cli.mjs`; the `sw-agentic-harness` command is unchanged.
+- Skills carry an exact `@shopware-ag/sw-agentic-harness@<version>` self-pin instead of the `{{HARNESS_PACKAGE}}` placeholder.
+- `sw-setup` reads the host's mode from the lock, offers the project step when there is no lock and reports a leftover user-level install.
+- `SECURITY.md`: the editors ship in this package and are in scope.
 - MCP servers are registered with exact versions (playwright 0.0.87, KB 0.1.10) instead of `@latest`. They update with the harness and `apply`, no longer on every launch.
+
+### Removed
+
+- `--scope user` for `install`, `apply` and `plan`; it exits 2 and names the plugin. `uninstall --scope user` and `status --scope user` stay.
 
 ## [0.1.20] - 2026-12-13
 

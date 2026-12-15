@@ -3,9 +3,10 @@
 //
 //   project/hooks/sw-knowledge-routing.mjs               the SubagentStart hook script
 //   project/entry/cursor/sw-shopware-knowledge.mdc       Cursor's always-on rule
+//   hooks/hooks.json                                     the plugin's hook registration
 //
 // The installer writes the router itself into each agent's entry file and
-// copies these two files into the project. They are generated so the router
+// copies the first two files into the project; the plugin loads hooks.json. They are generated so the router
 // text exists once and the copies cannot drift from it.
 //
 //   node scripts/gen-routing.mjs           # write
@@ -18,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = join(ROOT, 'project', 'entry');
 const HOOKS = join(ROOT, 'project', 'hooks');
+const claudeHook = JSON.parse(readFileSync(join(HOOKS, 'claude.json'), 'utf8'));
 const router = readFileSync(join(ENTRY, 'router.md'), 'utf8').trim();
 
 const hook = `#!/usr/bin/env node
@@ -25,6 +27,16 @@ const hook = `#!/usr/bin/env node
 // Edit router.md, then run: npm run gen
 // SubagentStart hook: injects the Shopware knowledge router into the sub-agent.
 // Never blocks and never fails: any error still exits 0 with the router printed.
+// With --require-lock (the plugin's registration) it prints nothing unless the
+// session folder holds .agents/sw-agentic-harness.lock.
+
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+if (process.argv.includes('--require-lock')
+  && !existsSync(join(process.env.CLAUDE_PROJECT_DIR || process.cwd(), '.agents', 'sw-agentic-harness.lock'))) {
+  process.exit(0);
+}
 
 const ROUTER = [
 ${router.split('\n').map((l) => `  ${JSON.stringify(l)},`).join('\n')}
@@ -52,7 +64,20 @@ alwaysApply: true
 ${router}
 `;
 
+const pluginHooks = `${JSON.stringify({
+  hooks: {
+    [claudeHook.event]: [{
+      matcher: claudeHook.matcher,
+      hooks: [{
+        type: 'command',
+        command: 'node "${CLAUDE_PLUGIN_ROOT}/project/hooks/sw-knowledge-routing.mjs" --require-lock',
+      }],
+    }],
+  },
+}, null, 2)}\n`;
+
 const outputs = [
+  [join(ROOT, 'hooks', 'hooks.json'), pluginHooks],
   [join(HOOKS, 'sw-knowledge-routing.mjs'), hook],
   [join(ENTRY, 'cursor', 'sw-shopware-knowledge.mdc'), mdc],
 ];

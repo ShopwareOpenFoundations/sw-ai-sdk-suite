@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SubagentStart": [
+      {
+        "matcher": "Explore|Plan",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/project/hooks/sw-knowledge-routing.mjs\" --require-lock"
+          }
+        ]
+      }
+    ]
+  }
+}

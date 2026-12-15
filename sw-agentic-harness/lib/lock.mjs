@@ -142,8 +142,14 @@ export function record(lock, entries, { agent, version = PKG_VERSION } = {}) {
         break;
     }
   }
-  if (agent) next.agents[agent] = { version };
+  if (agent) next.agents[agent] = { version, mode: modeOf(next, agent) ?? 'installer' };
   return next;
+}
+
+/** `installer` or `plugin` as recorded for a host; an entry without a mode reads as `installer`; null when the host has no entry. */
+export function modeOf(lock, host) {
+  const entry = lock?.agents?.[host];
+  return entry ? entry.mode ?? 'installer' : null;
 }
 
 /** A path that was there before us, or a symlink: recorded so `uninstall` keeps it. */

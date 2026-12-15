@@ -3,10 +3,14 @@ name: sw-tender-discovery-tool
 description: 'Open a tender analysis (specs/rfp-NNNN-slug-analysis.md) or a client workbook (specs/rfp-NNNN-slug.xlsx) in the Tender Discovery Tool — a local live HTML page where the operator corrects the agent''s extraction through row notes (move, skip, restore), confirms scope items, accepts or rejects proposed assumptions, answers client questions, edits the Client Response and Internal note, and runs the partner-profile wizard — and run the session loop that hands every batch (intake, analyze, reestimate, notes, export) to sw-discover-tender and posts its report back to the page. Backs the `--editor` flag of sw-discover-tender and its `.xlsx` import. Opening a source with no working document starts intake automatically (`--no-intake` opts out). Long-running: stays until the page is closed or the user stops it, with a 10-minute grace after the page goes quiet.'
 when_to_use: Trigger phrases — "open the tender tool", "open RFP 0001 in the browser", "sw-discover-tender specs/rfp-0001-x-analysis.md --editor", "review the extraction on the page", "review the tender analysis in the browser".
 argument-hint: '[specs/rfp-NNNN-slug-analysis.md | specs/rfp-NNNN-slug.xlsx]'
-allowed-tools: Read Glob Grep Skill Bash(npx -y {{HARNESS_PACKAGE}} sw-tender-discovery-tool *) Bash(open *) Bash(xdg-open *) Bash(grep *) Bash(printf *) Bash(tail *)
+allowed-tools: Read Glob Grep Skill Bash(npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool *) Bash(open *) Bash(xdg-open *) Bash(grep *) Bash(printf *) Bash(tail *)
 ---
 
 # sw-tender-discovery-tool
+
+> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.
+
+Started in a folder without `.agents/sw-agentic-harness.lock`, stop with one message naming `sw-setup`.
 
 The operator reviews a tender analysis on a local page and sends you work; you do the analysis and estimation and answer back. This skill runs that loop. It never writes the analysis itself and never asks a question in the terminal while the page is open — every content change goes through `sw-discover-tender`.
 
@@ -15,10 +19,10 @@ The operator reviews a tender analysis on a local page and sends you work; you d
 Do not follow a session procedure from this file — an installed copy goes stale against a newer CLI. Run this once, then follow what it says:
 
 ```
-npx -y {{HARNESS_PACKAGE}} sw-tender-discovery-tool guide
+npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool guide
 ```
 
-It is the single source for the xlsx import, start, the batch kinds, poll, emit and close, for the poll rules, and for the batch's fields. Every command also ends with a `next_step:` line; follow it. The CLI prints its own name bare (`sw-tender-discovery-tool poll`) — run each one as `npx -y {{HARNESS_PACKAGE}} sw-tender-discovery-tool poll`.
+It is the single source for the xlsx import, start, the batch kinds, poll, emit and close, for the poll rules, and for the batch's fields. Every command also ends with a `next_step:` line; follow it. The CLI prints its own name bare (`sw-tender-discovery-tool poll`) — run each one as `npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool poll`.
 
 ## Inputs
 

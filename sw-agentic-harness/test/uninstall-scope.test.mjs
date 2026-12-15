@@ -125,7 +125,8 @@ test('--scope user purges only the editor skills under the user skills dirs', ()
     plant(home);
     put(home, KEPT_FILES);
     const env = { ...process.env, HOME: home, USERPROFILE: home };
-    assert.equal(run(['install', '--agent', 'claude-code', '--scope', 'user'], { env }).code, 0);
+    mkdirSync(join(home, '.agents'), { recursive: true });
+    writeFileSync(join(home, LOCK), JSON.stringify({ schema: 1, content_version: 1, scope: 'user', version: '0.1.19', targets: ['claude-code'], created_dirs: ['.agents'] }));
     const body = parse(run(['uninstall', '--yes', '--scope', 'user'], { env }));
     assert.deepEqual([...body.purged].sort(), [...EDITOR_DIRS].sort());
     for (const path of editorSkills(PROJECT_DIRS)) assert.equal(exists(home, path), false, path);

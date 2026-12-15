@@ -96,18 +96,22 @@ test('the lock folder alone does not make Codex a detected agent', () => {
   } finally { cleanup(root); }
 });
 
-test('a --scope user install writes its lock to ~/.agents/sw-agentic-harness.lock', () => {
+test('uninstall --scope user removes a user-scope install: its file, its lock and the .agents folder', () => {
   const home = mkdtempSync(join(tmpdir(), 'sw-home-'));
   const env = { ...process.env, HOME: home, USERPROFILE: home };
   try {
-    mkdirSync(join(home, '.claude'));
-    const body = parse(run(['apply', '--yes', '--scope', 'user', '--agent', 'claude-code'], { env }));
+    mkdirSync(join(home, '.claude', 'skills', 'sw-x'), { recursive: true });
+    mkdirSync(join(home, '.agents'));
+    writeFileSync(join(home, '.claude', 'skills', 'sw-x', 'SKILL.md'), 'x\n');
+    writeFileSync(join(home, LOCK), JSON.stringify({
+      schema: 1, content_version: 1, scope: 'user', version: '0.1.19', targets: ['claude-code'],
+      agents: { 'claude-code': { version: '0.1.19' } },
+      files: { '.claude/skills/sw-x/SKILL.md': { host: 'claude-code', hash: 'x', created_file: true } },
+      created_dirs: ['.agents', '.claude/skills', '.claude/skills/sw-x'],
+    }));
+    const body = parse(run(['uninstall', '--yes', '--scope', 'user'], { env }));
     assert.equal(body.ok, true);
-    assert.equal(body.lock_file, LOCK);
-    assert.equal(readLock(home).scope, 'user');
-    assert.deepEqual(readLock(home).targets, ['claude-code']);
-    assert.equal(exists(home, '.gitignore'), false);
-    parse(run(['uninstall', '--yes', '--scope', 'user'], { env }));
+    assert.equal(exists(home, '.claude/skills/sw-x'), false);
     assert.equal(exists(home, '.agents'), false);
   } finally { cleanup(home); }
 });

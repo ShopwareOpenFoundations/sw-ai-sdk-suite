@@ -8,13 +8,17 @@ allowed-tools: Read Glob Grep Bash mcp__playwright__browser_navigate mcp__playwr
 
 # sw-verify-feature-ac-tests
 
+> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.
+
+Started in a folder without `.agents/sw-agentic-harness.lock`, stop with one message naming `sw-setup`.
+
 Independently verify the test layer of a feature against its spec. This skill performs the verification itself using its own tools — it does not delegate execution to an agent. It answers one question per AC: is this acceptance criterion actually, healthily, tested?
 
 ## Read-only contract
 
 This skill observes and reports. It never changes the project: no file created, edited, or deleted (tests included), no fix applied, no migration run, no git action. Cache clears and `theme:compile` to observe current code/UI are the only state changes allowed. Anything found wrong is a report line, never a fix.
 
-The one exception is failure screenshots (step 5): written under `var/.sw-agentic-harness/sw-verify-feature/<spec-slug>/` in the install folder (the one holding `.agents/sw-agentic-harness.lock`; create `var/.sw-agentic-harness/` there if missing, leave `.gitignore` alone), never inside tracked project paths. Started in a folder without that lock, stop with one message: run it from the install folder.
+The one exception is failure screenshots (step 5): written under `var/.sw-agentic-harness/sw-verify-feature/<spec-slug>/` in the install folder (the one holding `.agents/sw-agentic-harness.lock`; create `var/.sw-agentic-harness/` there if missing, leave `.gitignore` alone), never inside tracked project paths.
 
 ## Inputs
 

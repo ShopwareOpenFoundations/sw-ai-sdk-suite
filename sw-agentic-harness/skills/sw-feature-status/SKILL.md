@@ -7,6 +7,10 @@ allowed-tools: Read Glob Grep
 
 # sw-feature-status
 
+> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.
+
+Started in a folder without `.agents/sw-agentic-harness.lock`, stop with one message naming `sw-setup`.
+
 Report, in one table, how far each feature has come through the process. The information is already in `specs/`; this skill only reads it and does not change anything.
 
 ## Read-only contract

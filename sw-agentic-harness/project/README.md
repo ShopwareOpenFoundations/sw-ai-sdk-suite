@@ -1,7 +1,7 @@
 # project/
 
 Files the installer writes into the target project, besides skills and agents.
-Not plugin hooks: nothing here is auto-loaded by a plugin host.
+The plugin's `hooks/hooks.json` also runs `hooks/sw-knowledge-routing.mjs` (with `--require-lock`); nothing else here is loaded by a plugin host.
 
 | File | Target | How |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Not plugin hooks: nothing here is auto-loaded by a plugin host.
 | `hooks/sw-knowledge-routing.mjs` (generated, router embedded) | `.claude/hooks/`, `.codex/hooks/` | copy |
 | `hooks/claude.json` | `.claude/settings.json` `/hooks/SubagentStart` | merge |
 | `hooks/codex.json` | `.codex/hooks.json` `/hooks/SubagentStart` | merge |
-| `config/claude-settings.json` | `.claude/settings.json` permissions, sandbox | merge |
+| `config/claude-settings.json` | `.claude/settings.json` permissions, sandbox, plugin switch (installer mode only) | merge |
 | `config/mcp-servers.json` | `.mcp.json`, `.codex/config.toml`, `.vscode/mcp.json`, `.cursor/mcp.json` | merge (Codex: fence) |
 
 - fence: managed block, rest of the file untouched.

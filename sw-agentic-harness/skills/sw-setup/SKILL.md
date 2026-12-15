@@ -2,10 +2,12 @@
 name: sw-setup
 description: Print one environment-readiness table for the project's development/test setup — vendor/, Node, shopware-cli, the KB MCP, the acceptance-test project, Playwright browsers, its .env, per-plugin test scaffolding, the project wiki, `.gitignore` and whether the SW AH npm packages are current, plus the installer CLI's own configuration/drift status. Stops when every row is ticked. When rows are missing, asks one yes/no question and delegates the fix to the installer CLI. Use when asked to set up the project, check if the environment is ready, or bootstrap the tests. Never designs, implements or verifies a feature itself — that's sw-design-solution, sw-implement-feature and sw-verify-feature; run this one up front, before them. Never writes a coding agent's configuration file itself — that's the installer CLI.
 when_to_use: Trigger phrases — "set up the project", "is the environment ready", "bootstrap the tests", "sw-setup".
-allowed-tools: Read Glob Grep AskUserQuestion Skill Bash mcp__ShopwareDevKnowledgeBase__kb_status Bash(npx -y {{HARNESS_PACKAGE}} *) Bash(npx -y @shopware-ag/sw-agentic-harness@latest install *)
+allowed-tools: Read Glob Grep AskUserQuestion Skill Bash mcp__ShopwareDevKnowledgeBase__kb_status Bash(npx -y @shopware-ag/sw-agentic-harness@0.1.20 *)
 ---
 
 # sw-setup
+
+> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.
 
 One readiness table for this project's development/test environment. No
 arguments. Read-only by default; writes only after the user answers yes.
@@ -20,7 +22,7 @@ copy of this skill can go stale while the CLI does not. For the current
 source of truth, run:
 
 ```
-npx -y {{HARNESS_PACKAGE}} guide
+npx -y @shopware-ag/sw-agentic-harness@0.1.20 guide
 ```
 
 This skill only renders the CLI's output as a table and relays its one
@@ -37,14 +39,14 @@ question; it never restates or re-implements the install protocol.
 Run:
 
 ```
-npx -y {{HARNESS_PACKAGE}} status --json
+npx -y @shopware-ag/sw-agentic-harness@0.1.20 status --json
 ```
 
 `--json` is mandatory for every call this skill makes: without it the CLI
 prints a human summary, not the object below. It prints one JSON object
 (`ok`, `next_step`, `help`, `targets`, `detected[]`, `agents[]`, `drift[]`,
-`entry_files[]`, `hooks[]`, `codex_trust`, `warnings[]`). First settle the target agents
-(`reference/rows.md`, Target agents); alongside, run every environment row's
+`entry_files[]`, `hooks[]`, `codex_trust`, `user_scope_install`, `warnings[]`). First settle the target agents
+and the harness mode (`reference/rows.md`, Target agents and Harness mode); alongside, run every environment row's
 check from `reference/rows.md` — read-only, seconds each: file/directory
 existence, one version command, one `kb_status` call, one `npm view` registry
 lookup (Package updates row) — the one part of step 1 that touches the
@@ -67,9 +69,11 @@ one line per configuration item the CLI's `agents[]`/`drift[]` reports:
 - [ ] Project wiki — docs/project-wiki/ missing
 - [ ] Package updates — harness 0.1.0 → 0.1.3
 - [x] Target agents — claude-code (in the lock)
+- [x] Harness mode — plugin
 - [ ] Agent entry files — not installed (AGENTS.md)
 - [x] Research sub-agent routing — installed (claude-code, codex)
 - [ ] Codex trusts this project — no
+- [ ] Leftover user-level install — 0.1.12
 - [ ] Installer config — .mcp.json entry: drift
 ```
 
@@ -87,10 +91,11 @@ sections `reference/rows.md` cites for that row, `compose.yaml` for the
 service name, `custom/plugins/*` names for per-plugin rows.
 
 For a missing/drifted configuration row, do not research or plan the fix
-yourself — the CLI's `plan` command already has it:
+yourself — the CLI's `plan` command already has it (except the no-lock project
+step, which skips `plan`: `reference/rows.md`, Harness mode):
 
 ```
-npx -y {{HARNESS_PACKAGE}} plan --json
+npx -y @shopware-ag/sw-agentic-harness@0.1.20 plan --json
 ```
 
 List the concrete steps in plain words: environment-row fixes in order
@@ -102,7 +107,9 @@ harness on npm (Package updates) is no step here; it is its own option below.
 Before the question, print what the CLI will write into the agents' own files
 (`reference/rows.md`, Agent entry files): the entry-files table, the router
 text verbatim, each hook's exact command. A first install (no target
-agents in the lock) puts its proposed agents in the question too.
+agents in the lock) puts its proposed agents in the question too. No lock and
+the skill runs from the plugin: the question offers the project step
+(`reference/rows.md`, Harness mode).
 
 Ask exactly one question: "Do this and that?" with the steps spelled out in
 plain words (no command dump). Ask the user with a structured question tool
@@ -110,35 +117,20 @@ if you have one (Claude Code: `AskUserQuestion`; Codex: `request_user_input`,
 which is non-blocking outside Plan mode — so end the turn after asking).
 Options:
 - **Yes, run it** — run the environment-row fixes in order, then
-  `npx -y {{HARNESS_PACKAGE}} apply --yes --json`
-  (plus one `--agent <id>` per proposed agent on a first install) for the
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 apply --yes --json`
+  (plus one `--agent <id>` per proposed agent on a first install; the project
+  step instead of it in plugin mode, per `reference/rows.md`) for the
   configuration changes, then re-run step 1 and print the final table.
 - **Update the harness** — offered only when Package updates is unticked,
   naming both versions; run the row's fix, then tell the user to run `sw-setup` again. Never run
   without this choice.
+- **Remove the leftover user-level install** — offered only when that row is
+  unticked (`reference/rows.md`, Harness mode).
 - **No, stop** — stop; the table from step 1 is already on screen.
 
 ### 4. Rules
 
-- Everything stays under the project directory; never a global install,
-  never a path under `~`.
-- Host tools that cannot live under the project (Node, shopware-cli, Docker
-  itself) are reported with install advice only, never installed.
-- Credentials (ATS env values) are prompted for as part of the single
-  question in step 3, never invented, never printed back once entered.
-- A fix that runs inside a container says so in the step list; if the
-  container is not running at execution time it stops and reports that —
-  sw-setup never starts the developer's stack itself.
-- The Project wiki fix invokes `sw-document-feature --setup` with the Skill
-  tool; the KB MCP row only reports whether the platform layer is built —
-  the corpus ships already built inside the
-  `@shopware-ag/sw-dev-knowledge-base-mcp` package. If `platform` is
-  not `implemented`, the fix is to check the registration (re-run the
-  installer CLI's `apply --yes --json`) or update that package — never build a
-  corpus here. Neither is replicated in this skill.
-- This skill never writes a coding agent's configuration file itself
-  (`.mcp.json`, permission grants, `.gitignore` lines). Every such write goes
-  through the installer CLI's `apply --yes --json`, after the user's yes.
+Read `reference/rules.md` before step 3 and follow it.
 
 ### 5. Report
 

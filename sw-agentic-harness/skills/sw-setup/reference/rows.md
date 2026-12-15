@@ -25,11 +25,26 @@ from the step-1 `status --json`.
   - Write nothing before the yes. Pass one `--agent <id>` per proposed agent to
     `plan --json` and `apply --yes --json`; `apply` saves them in the lock.
   - Re-run `status --json --agent <id> …` after the apply.
-- A later change of mind: `npx -y {{HARNESS_PACKAGE}} agents --agent <id> --json`.
+- A later change of mind: `npx -y @shopware-ag/sw-agentic-harness@0.1.20 agents --agent <id> --json`.
 The lock is committed, so that change applies to every developer of the project.
 
 An agent whose `state` is `not-targeted` is never printed or acted on. Print
 `- [x] Target agents — <ids> (in the lock)` as the first configuration line.
+
+## Harness mode
+
+Claude Code gets the harness from the installer copy or from the plugin; Codex, Copilot and Cursor are always `installer`.
+
+- Read `mode` of the `claude-code` row in `agents[]`; missing → `installer`.
+- `installer`: report every row.
+- `plugin`: print `- [x] Harness mode — plugin`. Print no Claude Code skill, sub-agent or hook rows from the installer (the plugin carries them); other agents' rows stay.
+- **No lock** (`targets.source` is `none`): the skill was loaded by the plugin. The step-3 question offers the project step, which writes the lock, MCP servers, rules and router entry, and no skills, sub-agents or hook:
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 apply --yes --config-only --agent claude-code --json`
+  Skip `plan --json` and print no hook command; list the project step's writes in plain words (lock, MCP servers, permission rules, sandbox setting, router block in `CLAUDE.md`) and print the router text from `entry_files[]` of `status --json`.
+- **Version:** compare this skill's own pin (`@shopware-ag/sw-agentic-harness@0.1.20`) with `installed_version`. Equal: `- [x] Harness version — 0.1.20`. Different: `- [ ] Harness version — plugin 0.1.20, lock <installed_version>`, and the step-3 question offers the project step again.
+- **Leftover user-level install:** `user_scope_install` not `null` → `- [ ] Leftover user-level install — <version>`. The step-3 question offers
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 uninstall --scope user --yes --json`
+  (the CLI removes it; this skill touches no path under `~`). `null` prints no row.
 
 ## Agent entry files and research sub-agent routing
 
@@ -49,7 +64,7 @@ both; this skill writes nothing.
 One notice row, only when `codex_trust` is not `null`. Never print it otherwise.
 
 - `trusted: true`: `- [x] Codex trusts this project — yes`
-- `trusted: false`: `- [ ] Codex trusts this project — no`, then the notice: open the project once in Codex and accept the trust prompt, or install with `--scope user`.
+- `trusted: false`: `- [ ] Codex trusts this project — no`, then the notice: open the project once in Codex and accept the trust prompt.
 
 Notice only. Never ask about it, never write `~/.codex`, never run a fix. Unticked blocks nothing and is not part of the step-3 question.
 
@@ -252,21 +267,25 @@ part of "Yes, run it".
 - **Check:** one `npm view @shopware-ag/sw-agentic-harness
   version` call with a 10-second timeout. The installed version is
   `installed_version` in the `status --json` output step 1 already ran (it
-  is the version in the committed lock). A failed or timed-out `npm view`
+  is the version in the committed lock; in plugin mode it is this skill's own pin). A failed or timed-out `npm view`
   reports "could not check" and nothing else — never an unticked row, never an
   error, never a blocked run. No network is a normal condition, not a fault.
 - **Ticked:** the installed harness version equals npm's latest.
 - **Unticked:** one line with both versions, `installed → available` — e.g.
   `harness 0.1.1 → 0.1.8`.
-- **Fix:** only when the user selects the update in step 3; never otherwise.
+- **Fix:** only when the user selects the update in step 3; never otherwise. `<available>` is the version the row's `npm view` returned. The user's yes is the consent: this command is not pre-granted.
+  - **Installer mode:**
 
-  ```
-  npx -y @shopware-ag/sw-agentic-harness@latest install --json
-  ```
+    ```
+    npx -y @shopware-ag/sw-agentic-harness@<available> install --json
+    ```
 
-  That command reuses the target agents in the lock and rewrites the installed
-  `sw-setup` skill itself, so the newer
-  skill takes effect on the next run: tell the user to run `sw-setup` again; do
-  not re-run step 1 from the old skill text. The lock is committed, so the update is a change for the whole
-  project.
+    That command reuses the target agents in the lock and rewrites the installed
+    `sw-setup` skill itself, so the newer skill takes effect on the next run: tell
+    the user to run `sw-setup` again; do not re-run step 1 from the old skill
+    text. The lock is committed, so the update is a change for the whole project.
+  - **Plugin mode:** run no command. Tell the user to run
+    `claude plugin update sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem`,
+    restart Claude Code, then run `sw-setup` again; its Harness version row then
+    offers the project step.
 - **Blocks:** nothing. Out of date is not broken.

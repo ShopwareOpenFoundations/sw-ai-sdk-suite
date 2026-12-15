@@ -3,6 +3,16 @@
 // Edit router.md, then run: npm run gen
 // SubagentStart hook: injects the Shopware knowledge router into the sub-agent.
 // Never blocks and never fails: any error still exits 0 with the router printed.
+// With --require-lock (the plugin's registration) it prints nothing unless the
+// session folder holds .agents/sw-agentic-harness.lock.
+
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+if (process.argv.includes('--require-lock')
+  && !existsSync(join(process.env.CLAUDE_PROJECT_DIR || process.cwd(), '.agents', 'sw-agentic-harness.lock'))) {
+  process.exit(0);
+}
 
 const ROUTER = [
   "## Shopware project knowledge",

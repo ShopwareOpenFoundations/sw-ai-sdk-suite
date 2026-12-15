@@ -17,23 +17,9 @@ const pkg = JSON.parse(readFileSync(join(PKG_ROOT, 'package.json'), 'utf8'));
 export const PKG_NAME = pkg.name;
 export const PKG_VERSION = pkg.version;
 
-/**
- * Shipped skills and agents call the editors as `npx -y {{HARNESS_PACKAGE}}
- * sw-specs-editor <command>`. The installer writes this package's own name and
- * version over the placeholder in every host's copy, so the skill text and the
- * program it runs are always the same version.
- */
-export const PACKAGE_PLACEHOLDER = '{{HARNESS_PACKAGE}}';
-export const PACKAGE_SPEC = `${pkg.name}@${pkg.version}`;
-
-/** The bytes the installer writes for one shipped file: markdown and TOML with the placeholder filled in, everything else as is. */
+/** The bytes the installer writes for one shipped file: the file as it is. */
 export function shippedBytes(source) {
-  const bytes = readFileSync(join(PKG_ROOT, source));
-  if (!/\.(md|toml)$/.test(source)) return bytes;
-  const text = bytes.toString('utf8');
-  return text.includes(PACKAGE_PLACEHOLDER)
-    ? Buffer.from(text.replaceAll(PACKAGE_PLACEHOLDER, PACKAGE_SPEC), 'utf8')
-    : bytes;
+  return readFileSync(join(PKG_ROOT, source));
 }
 
 /**

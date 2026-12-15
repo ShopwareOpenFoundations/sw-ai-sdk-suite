@@ -20,6 +20,14 @@
       "values": ["Bash(grep *)"]
     }
   ],
+  "pluginSwitch": [
+    {
+      "id": "enabledPlugins.sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem",
+      "pointer": "/enabledPlugins/sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem",
+      "op": "set",
+      "value": false
+    }
+  ],
   "settings": [
     {
       "id": "sandbox.network.allowLocalBinding",

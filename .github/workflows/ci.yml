@@ -58,14 +58,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20.15'
-      # Pinned: `claude plugin validate <dir>` (bare directory form) resolves
-      # differently across CLI builds. Only the explicit-file-path form is used;
-      # content coverage for skills/agents lives in the unit's own tests
+      # Pinned: validation rules differ across CLI builds. Content coverage for
+      # skills/agents also lives in the unit's own tests
       # (test/frontmatter.test.mjs, test/content.test.mjs).
-      - run: npm install -g @anthropic-ai/claude-code@2.1.273
+      - run: npm install -g @anthropic-ai/claude-code@2.1.347
       - name: Validate the plugin manifest
         working-directory: sw-agentic-harness
         run: claude plugin validate .claude-plugin/plugin.json --strict
+      - name: Validate the plugin directory
+        run: claude plugin validate sw-agentic-harness --strict
       - name: Validate the marketplace manifest (repository root)
         run: claude plugin validate .claude-plugin/marketplace.json --strict
       - name: Root plugin.json is valid JSON and Agent Plugins 1.0
@@ -147,7 +148,7 @@ jobs:
           set -euo pipefail
           npm pack --silent | tail -1 > "$RUNNER_TEMP/tarball"
           WORK=$(mktemp -d); tar -xzf "$(cat "$RUNNER_TEMP/tarball")" -C "$WORK"
-          CLI="$WORK/package/bin/cli.mjs"
+          CLI="$WORK/package/lib/cli.mjs"
           FIX=$(mktemp -d); mkdir -p "$FIX"/{.claude,.codex,.github,.cursor}
           node "$CLI" status --root "$FIX" > /dev/null
           node "$CLI" plan --root "$FIX" > /dev/null
@@ -165,6 +166,7 @@ jobs:
           '
           node "$CLI" uninstall --yes --root "$FIX" > /dev/null
           test ! -e "$FIX/.claude/skills/sw-setup/SKILL.md"
+          test ! -e "$WORK/package/bin"
 
   harness-mcp-servers:
     name: harness / registered MCP servers start and answer (advisory)
@@ -194,7 +196,7 @@ jobs:
         working-directory: sw-agentic-harness
     steps:
       - uses: actions/checkout@v4
-      - name: No executable bits outside bin/ and scripts/
+      - name: No executable bits outside the editors' bin/ and scripts/
         run: |
           found=$(find . -path ./node_modules -prune -o -type f -perm -u+x -print \
             | grep -v '/\(bin\|scripts\|\.git\)/' || true)

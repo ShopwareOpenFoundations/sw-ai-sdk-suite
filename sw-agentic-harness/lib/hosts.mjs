@@ -54,14 +54,24 @@ function hookValue(hook) {
 }
 
 /** The hook rows `status` and `plan` report, for every host that has one. */
-export function hookDescriptions(ids) {
-  return ids.filter((id) => HOOKS[id]).map((id) => {
+export function hookDescriptions(ids, ctx = {}) {
+  return ids.filter((id) => HOOKS[id] && !(id === 'claude-code' && isPluginMode(ctx))).map((id) => {
     const h = HOOKS[id];
     return {
       host: id, file: h.file, script: h.script, event: h.event,
       matcher: h.matcher, command: h.command, trust_note: h.trust_note,
     };
   });
+}
+
+/** Claude Code is in plugin mode in this run: the plugin carries its skills, sub-agents and hook. */
+function isPluginMode(ctx) {
+  return ctx.modes?.['claude-code'] === 'plugin';
+}
+
+/** Cursor reads `.claude/skills` and `.claude/agents` when both exist and Claude Code is not in plugin mode. */
+function claudeTreesRead(ctx) {
+  return !isPluginMode(ctx) && isDir(abs(ctx.root, '.claude/skills')) && isDir(abs(ctx.root, '.claude/agents'));
 }
 
 /** Where a host's trees live, given the scope. User scope is rooted at $HOME. */
@@ -90,7 +100,7 @@ export function detect(id, ctx) {
         'sandbox. Run this CLI from a plain shell rather than from inside a Codex session.',
     );
   }
-  if (id === 'cursor' && isDir(abs(ctx.root, '.claude/skills')) && isDir(abs(ctx.root, '.claude/agents'))) {
+  if (id === 'cursor' && claudeTreesRead(ctx)) {
     notes.push('Skills and agents are read from `.claude/` directly — nothing to install under `.cursor/`.');
   }
   const evidence = found.map((s) => s.replace(/\/$/, ''));
@@ -234,12 +244,20 @@ function hookActions(host, ctx) {
 
 function planClaude(ctx) {
   const host = 'claude-code';
+  // Plugin mode: the plugin carries skills, sub-agents and the hook; this plan is the project step (config only).
+  const plugin = isPluginMode(ctx);
   const out = [
-    ...skillActions(host, SKILL_DIR[host]),
-    ...agentActions(host, '.claude/agents', 'claude', '.md'),
+    ...(plugin ? [] : skillActions(host, SKILL_DIR[host])),
+    ...(plugin ? [] : agentActions(host, '.claude/agents', 'claude', '.md')),
     ...mcpJsonActions(host, '.mcp.json', 'mcpServers', ctx),
   ];
   const settings = claudeSettings();
+  for (const setting of plugin ? [] : settings.pluginSwitch) {
+    out.push({
+      id: `${host}:json:.claude/settings.json#${setting.pointer}`, host, kind: 'json-merge',
+      target: '.claude/settings.json', pointer: setting.pointer, op: 'set', value: setting.value,
+    });
+  }
   for (const rule of settings.rules) {
     out.push({
       id: `${host}:json:.claude/settings.json#${rule.pointer}`, host, kind: 'json-merge',
@@ -252,7 +270,7 @@ function planClaude(ctx) {
       target: '.claude/settings.json', pointer: setting.pointer, op: 'set', value: setting.value,
     });
   }
-  out.push(...hookActions(host, ctx));
+  if (!plugin) out.push(...hookActions(host, ctx));
   return out;
 }
 
@@ -326,9 +344,10 @@ function planCursor(ctx) {
   // `ctx.agents` is narrowed to one agent while previewing, so the question
   // "is Claude Code also being installed?" must be asked of the user's actual
   // selection, which `selectedAgents` carries unchanged.
+  // With Claude Code in plugin mode those folders are gone or about to go, so Cursor gets its own copies.
   const selected = ctx.selectedAgents ?? ctx.agents;
-  const claudeTrees = selected.includes('claude-code')
-    || (isDir(abs(ctx.root, '.claude/skills')) && isDir(abs(ctx.root, '.claude/agents')));
+  const claudeTrees = !isPluginMode(ctx) && (selected.includes('claude-code')
+    || (isDir(abs(ctx.root, '.claude/skills')) && isDir(abs(ctx.root, '.claude/agents'))));
   if (!claudeTrees) {
     out.push(...skillActions(host, SKILL_DIR[host]));
     out.push(...agentActions(host, '.cursor/agents', 'claude', '.md'));
@@ -343,8 +362,7 @@ function planCursor(ctx) {
  * so naming `.cursor/skills` would name a directory Cursor never looks in.
  */
 export function skillsDir(id, ctx) {
-  if (id === 'cursor'
-    && isDir(abs(ctx.root, '.claude/skills')) && isDir(abs(ctx.root, '.claude/agents'))) {
+  if (id === 'cursor' && claudeTreesRead(ctx)) {
     return SKILL_DIR['claude-code'];
   }
   return SKILL_DIR[id];

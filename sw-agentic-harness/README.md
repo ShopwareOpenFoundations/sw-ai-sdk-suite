@@ -4,15 +4,14 @@ The `sw-*` skills and sub-agents for Shopware 6 projects: they turn a briefing
 into a PRD, a PRD into a technical spec, a spec into tested code, and tested
 code into a project wiki page.
 
-New line
+It ships as **one npm package carrying an installer**, and for Claude Code also
+as a **marketplace plugin**. The installer copies the skills and agents into
+whichever coding agents your repository uses and registers the MCP servers and
+permission rules they depend on. The plugin carries the skills, sub-agents and
+routing hook; the configuration it needs is written once per project by the
+installer's project step (see Distribution).
 
-It ships as **one npm package carrying an installer**. The installer copies the
-skills and agents into whichever coding agents your repository uses and
-registers the MCP servers and permission rules they depend on. Nothing is
-loaded as a plugin, because the configuration the harness needs has no plugin
-vehicle on any host.
-
-- Published by ShopwareOpenFoundations under the MIT licence.
+- Published by shopware AG under the MIT licence.
 - Installs into **Claude Code, OpenAI Codex, GitHub Copilot and Cursor**.
 - Zero runtime dependencies, and no install hooks: nothing executes on your
   machine except the CLI you invoke yourself.
@@ -26,7 +25,7 @@ vehicle on any host.
 | Codex adapters | `adapters/codex/` | The eight agents as Codex TOML roles — Codex plugins cannot ship sub-agents, so the installer writes these into `.codex/agents/` |
 | Copilot adapters | `adapters/copilot/` | The same eight as `.agent.md`, with Claude tool names mapped to Copilot's |
 | Project files | `project/` | What the installer writes into your repository besides skills and agents: the router, the hook, the Cursor rule, permission rules and MCP servers — see `project/README.md` |
-| Installer | `bin/`, `lib/` | The `sw-agentic-harness` CLI |
+| Installer | `lib/` | The `sw-agentic-harness` CLI (`lib/cli.mjs`) |
 
 Every adapter is generated from `agents/*.md` at build time, committed, and
 diff-checked in CI — so a bad mapping is a red build here, never a broken
@@ -51,9 +50,67 @@ npx -y @shopware-ag/sw-agentic-harness@latest sw-specs-editor guide
 npx -y @shopware-ag/sw-agentic-harness@latest sw-tender-discovery-tool guide
 ```
 
-The installer writes this package's own name and exact version into every editor
-call of the skills it installs, so a skill and the program it runs are always the
-same version.
+Every editor call in the skills names this package's exact version
+(`@shopware-ag/sw-agentic-harness@<version>`), so a skill and the program it
+runs are always the same version.
+
+## Distribution
+
+Two channels carry the same skills and sub-agents.
+
+| Channel | Hosts | Install |
+| --- | --- | --- |
+| npm installer | Claude Code, Codex, Copilot, Cursor | `npx -y @shopware-ag/sw-agentic-harness@latest install` (see Install) |
+| Claude Code marketplace plugin | Claude Code | the two commands below |
+
+The plugin is `sw-ecosystem-agentic-harness`, from the marketplace
+`shopwareopenfoundations-sw-ecosystem`:
+
+```text
+/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
+/plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem
+```
+
+- **Project scope (recommended):** `claude plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem --scope project`
+  writes the entry into the committed `.claude/settings.json`. That turns the
+  plugin on for your collaborators but does not download it: each one installs it
+  once per clone.
+- **User scope** works the same way for a session started in a Shopware project
+  that holds the lock; it is not available in cloud sessions.
+- **The project step.** The plugin cannot ship settings, permission rules, MCP
+  servers or entry files. Run this once per Shopware project and commit the result:
+
+  ```bash
+  npx -y @shopware-ag/sw-agentic-harness@latest apply --yes --config-only --agent claude-code
+  ```
+
+  It writes the lock, the MCP servers, the permission rules, the sandbox setting
+  and the router block. It writes no skills, sub-agents or hook script. Without
+  the lock the plugin's hook stays silent and the skills stop with one message
+  that names `sw-setup`; run `sw-setup` and it offers the project step.
+- **One mode per host.** In one project a host gets the harness from the
+  installer copy in the repository or from the plugin, never from both. The lock
+  records it as `agents.<host>.mode` (`installer` or `plugin`; no mode reads as
+  `installer`). Only Claude Code can be `plugin`; Codex, Copilot and Cursor are
+  always `installer`. A run over several hosts applies each in its recorded mode.
+- **Switching.** `apply --yes --config-only --switch --agent claude-code` moves
+  Claude Code to the plugin: it lists, then removes, the files the lock owns and
+  nobody edited, keeps and reports the edited ones, and removes the hook
+  registration. Cursor then gets its own `.cursor/skills` and `.cursor/agents`.
+  `apply --yes --switch --agent claude-code` moves back to the installer copy
+  and removes those Cursor copies. A full `apply` for Claude Code in installer
+  mode also writes `enabledPlugins` `false` for this plugin into
+  `.claude/settings.json`, so a developer's user-level plugin does not load a
+  second copy; override it in `.claude/settings.local.json`.
+- **Which mode.** Solution partners with several client projects: the installer,
+  so each repository pins its own harness version. A team with one project: the
+  plugin at project scope, or the installer.
+- **Version.** The lock records the expected version; `sw-setup` reports a
+  plugin that differs.
+- **Earlier user-level installs.** `install`, `apply` and `plan` refuse
+  `--scope user`: use the plugin at user scope for Claude Code; Codex, Copilot
+  and Cursor install per project. `uninstall --scope user` removes a user-level
+  install from an earlier release.
 
 ## Commands
 
@@ -67,10 +124,12 @@ same version.
 | `uninstall --yes` | removes the harness, its tool state and temp files; lists what stays (see Uninstall) |
 | `guide` | the install protocol, the single source of truth |
 
-Flags: `--agent claude-code|codex|copilot|cursor` (repeatable), `--scope
-project|user` (default `project`), `--root <path>` (default the current
-directory), `--yes` (required by `apply` and `uninstall` — `install` implies
-it), `--json` and `--verbose` (see Output below).
+Flags: `--agent claude-code|codex|copilot|cursor` (repeatable), `--root <path>`
+(default the current directory), `--yes` (required by `apply` and `uninstall` —
+`install` implies it), `--config-only` and `--switch` (see Distribution), `--json`
+and `--verbose` (see Output below). `--scope user` exists only on `uninstall`
+and `status`, to remove or report a user-level install made by an earlier
+release; `install`, `apply` and `plan` refuse it.
 
 `install`/`apply` resolve which coding agent(s) to write into, in order:
 `--agent` if given; else the target agents in the lock; else the agents the
@@ -125,10 +184,8 @@ row is ticked.
 consent — typing the verb, or passing `--yes`, is the consent — but with no
 `--agent`, no target agents in the lock, no existing lock and no terminal (Codex's question tool does not
 block outside Plan mode, and CI has no terminal either), it exits 2 rather
-than guess. Add `--agent claude-code` (repeatable) to install into one agent,
-and `--scope user` to install into your home directory instead of this
-repository. The default scope is the project — nothing is written under `~`
-unless you ask.
+than guess. Add `--agent claude-code` (repeatable) to install into one agent.
+Every install is per project — nothing is written under `~`.
 
 ### What it writes
 
@@ -182,7 +239,7 @@ the router as `additionalContext` and always exits 0.
 | Codex | `.codex/hooks/` | `.codex/hooks.json`, no matcher | every sub-agent type |
 
 Your own hooks stay; ours sits beside them and uninstall removes only ours.
-Codex loads project `.codex/` config, hooks and rules only for a trusted project: open the project once in Codex and accept the trust prompt, or install with `--scope user`; `sw-setup` shows whether it is trusted.
+Codex loads project `.codex/` config, hooks and rules only for a trusted project: open the project once in Codex and accept the trust prompt; `sw-setup` shows whether it is trusted.
 Claude Code runs the hook only in a trusted workspace. Codex asks each user to
 approve it once with `/hooks`, and the project must be trusted.
 
@@ -210,8 +267,8 @@ byte-identical files. Text files are hashed with LF line endings, so a checkout
 with `core.autocrlf=true` reports no drift. The install creates `.agents/` only
 when it is not there yet and removes it on `uninstall` only then, when it is
 empty (Codex already reads skills from `.agents/skills/`; no host reads a file
-at the top of `.agents/`). A `--scope user` install writes its lock to
-`~/.agents/sw-agentic-harness.lock`; that one is never committed. The harness
+at the top of `.agents/`). A user-level install by an earlier release left its lock at
+`~/.agents/sw-agentic-harness.lock`; `uninstall --scope user` removes it. The harness
 writes nothing else into the project, except one managed `.gitignore` block listing only `/var/.sw-agentic-harness/` when the project's `.gitignore` has no `var/` ignore rule (a Shopware project's `/var/*` already covers it).
 
 ### Tool state
@@ -219,8 +276,8 @@ writes nothing else into the project, except one managed `.gitignore` block list
 The Specs Editor, the Tender Discovery Tool and `sw-verify-feature-ac-tests` write their state to
 `var/.sw-agentic-harness/<tool>/` (`sw-specs-editor/`, `sw-tender-discovery-tool/`, `sw-verify-feature/`),
 never committed. The root is the folder a tool is started in, which must hold `.agents/sw-agentic-harness.lock`;
-nothing walks up, `--root` overrides it, and a tool started elsewhere refuses with one message. A user-scope
-lock in `~/.agents/` never makes `~` a root.
+nothing walks up, `--root` overrides it, and a tool started elsewhere refuses with one message. A lock in
+`~/.agents/` never makes `~` a root.
 
 ### What it will not do
 
@@ -282,8 +339,8 @@ Two things update on different schedules.
 
 ### The editors
 
-They move with this package: re-running `install` writes the new version into
-their skills. `sw-specs-editor` backs the `--editor` flag on
+They move with this package: re-running `install` (or updating the plugin) brings
+their skills along. `sw-specs-editor` backs the `--editor` flag on
 `sw-design-requirements` and `sw-design-solution`. Each flag opens its own
 single-document session — the PRD and the tech spec never share one — and
 `sw-design-solution --editor` on a PRD path resolves to the spec, creating it
@@ -497,6 +554,62 @@ npx -y @shopware-ag/sw-agentic-harness@latest sw-tender-discovery-tool export sp
   scans for it.
 - Code: `sw-tender-discovery-tool/` (`bin/`, `lib/`, `page/`, `test/`).
 
+## Network and data
+
+Everything the plugin and the installer run, send or fetch:
+
+- **npm downloads, on your command or your agent's start.** `npx -y` fetches
+  from the npm registry the exact-pinned packages `@shopware-ag/sw-agentic-harness`
+  (the installer and the editors; skills call their own version),
+  `@shopware-ag/sw-dev-knowledge-base-mcp` and `@playwright/mcp`. The README's
+  own commands use `@latest`; every MCP registration and every skill call is an
+  exact version.
+- **`sw-setup`.** One read-only `npm view @shopware-ag/sw-agentic-harness version`
+  to compare versions; a failure reports "could not check". Its project fixes
+  (`composer install`, `npm install` of the acceptance-test packages,
+  `npx playwright install`) run only after you answer yes.
+- **MCP servers** run locally as child processes of your coding agent.
+- **Editors.** The Specs Editor and the Tender Discovery Tool bind `127.0.0.1`
+  only. The browser loads Excalidraw 0.18.0 from `esm.sh` when you open a diagram;
+  offline, the page shows the stored SVG. The editors read the local process
+  table (`ps`) to tell whether the coding agent is still running.
+- **Routing hook.** The plugin's `SubagentStart` hook prints the router text and
+  reads only whether `.agents/sw-agentic-harness.lock` exists.
+- **No telemetry.** Nothing in the plugin, the installer or the editors sends
+  usage data anywhere. No install script runs on `npm install`.
+- Your coding agent's own provider receives your prompts under its own policy.
+
+## Privacy
+
+shopware AG collects no data through this package. See
+[PRIVACY.md](https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/blob/master/sw-agentic-harness/PRIVACY.md).
+
+## Support and security
+
+- Questions and bugs: [GitHub Issues](https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/issues).
+- Security reports: privately, through the advisory flow in [SECURITY.md](SECURITY.md).
+
+## Example prompts
+
+Each runs the named skill:
+
+- `Set up the project` — `sw-setup`: prints one readiness table for the dev and
+  test environment and offers the missing steps.
+- `Write a PRD for a wishlist share link from this briefing: <text>` —
+  `sw-design-requirements`: asks the clarifying questions, then writes
+  `specs/<id>-slug.md`.
+- `Feature status` — `sw-feature-status`: one table of every feature in
+  `specs/`, its three phases and the next command. Read-only.
+- `Scope this RFP: specs/rfp-0001-x.xlsx` — `sw-discover-tender`.
+
+## Reviewing
+
+No test account is needed: nothing in this package signs in. Prerequisites:
+Node >= 20.15, `shopware-cli` >= 0.16 with a running dev environment, and a
+Shopware 6 project with `vendor/` (see Prerequisites). Install the plugin or the
+installer as above, run the project step, restart the coding agent and run
+`sw-setup`.
+
 ## Working on the package
 
 ```bash
@@ -515,7 +628,8 @@ claude plugin validate agents --strict
 
 `claude plugin validate <dir>` resolves a directory to one manifest and returns
 `contents: []`, so it is not a sufficient gate on its own — hence the four
-explicit targets.
+explicit targets. Also run `claude plugin validate --strict .` for the plugin
+directory.
 
 `scripts/` is developer tooling, run by hand and by CI. It is not in the
 published tarball and never runs on a user's machine.
@@ -529,9 +643,8 @@ Run `node scripts/check-pack.mjs` first to check the tarball.
 ### The plugin manifests
 
 `plugin.json`, `.claude-plugin/plugin.json` and the repository root's
-`.claude-plugin/marketplace.json` are kept valid in CI although nothing reads them today. Distribution is the
-installer, not a plugin marketplace. **The marketplace manifest in this
-repository is development-only.**
+`.claude-plugin/marketplace.json` are the Claude Code plugin and its
+marketplace; CI keeps them valid and their versions equal to `package.json`.
 
 ### Every `SKILL.md` is capped at 8 KB
 

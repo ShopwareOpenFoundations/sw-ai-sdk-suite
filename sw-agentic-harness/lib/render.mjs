@@ -191,6 +191,10 @@ function restartLines(body, changedIds, t) {
   return uniq.map((id) => `  ${t.dim('→')} ${RESTART[id]}`);
 }
 
+function warningLines(body, t) {
+  return (body.warnings ?? []).map((w) => `  ${t.yellow('!')} ${w}`);
+}
+
 // ------------------------------------------------------------ apply/install
 
 function renderApply(body, opts, t) {
@@ -216,6 +220,11 @@ function renderApply(body, opts, t) {
   if (problems.length) {
     lines.push('');
     lines.push(...issueLines(problems, t));
+  }
+  if ((body.kept ?? []).length) {
+    lines.push('');
+    lines.push(`  ${t.bold('Kept — not removed')}`);
+    for (const k of body.kept) lines.push(`    ${k.target} ${t.dim(`(${k.reason})`)}`);
   }
   if (changed) {
     lines.push('');
@@ -282,7 +291,8 @@ function renderStatus(body, opts, t) {
     const counts = [];
     if (a.installed?.skills) counts.push(plural(a.installed.skills, 'skill'));
     if (a.installed?.agents) counts.push(plural(a.installed.agents, 'sub-agent'));
-    lines.push(`  ${t.bold(label(a.id))}${counts.length ? `: ${counts.join(', ')}` : ''}`);
+    const mode = a.mode === 'plugin' ? ' (plugin mode)' : '';
+    lines.push(`  ${t.bold(label(a.id))}${mode}${counts.length ? `: ${counts.join(', ')}` : ''}`);
     for (const note of a.notes ?? []) lines.push(`    ${t.dim(note)}`);
   }
 
@@ -383,5 +393,7 @@ export function render(body, opts = {}) {
   if (body.ok === false) return renderProblem(body, opts, t);
   const renderer = RENDERERS[body.command];
   if (!renderer) return `${body.next_step ?? ''}\n`;
-  return renderer(body, opts, t);
+  const text = renderer(body, opts, t);
+  const warnings = ['apply', 'install', 'plan', 'status'].includes(body.command) ? warningLines(body, t) : [];
+  return warnings.length ? `${text}${warnings.join('\n')}\n` : text;
 }

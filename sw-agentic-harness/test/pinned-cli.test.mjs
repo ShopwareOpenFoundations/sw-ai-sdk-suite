@@ -1,15 +1,17 @@
 // The editor CLIs ship inside this package. A skill calls one as
-// `npx -y {{HARNESS_PACKAGE}} <editor> <command>`: the installer writes its own
-// name and exact version over the placeholder, so the skill text and the
-// program it runs are the same version. A bare binary name only resolves on a
-// machine where someone ran `npm link`; `@latest` or a hand-written version in
-// a source file would let the two drift apart again.
+// `npx -y <package>@<version> <editor> <command>` with this package's own name
+// and exact version, written literally, so the skill text and the program it
+// runs are the same version. A bare binary name only resolves on a
+// machine where someone ran `npm link`; `@latest` or any other version in a
+// skill would let the two drift apart.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { PACKAGE_PLACEHOLDER, PKG_ROOT } from '../lib/content.mjs';
+import { PKG_NAME, PKG_ROOT, PKG_VERSION } from '../lib/content.mjs';
+
+const SPEC = `${PKG_NAME}@${PKG_VERSION}`;
 
 const EDITORS = ['sw-specs-editor', 'sw-tender-discovery-tool'];
 
@@ -40,10 +42,10 @@ test('no skill invokes an editor CLI as a bare binary', () => {
   const offenders = [];
   for (const { where, line } of sourceLines()) {
     for (const bin of EDITORS) {
-      // An invocation is the bin name followed by a subcommand, on a line that carries the placeholder form.
+      // An invocation is the bin name followed by a subcommand, on a line that carries the pinned form.
       const invocation = new RegExp(`(^|[^/@\\w-])${bin}\\s+(${SUBCOMMANDS})\\b`);
       if (!invocation.test(line)) continue;
-      if (line.includes(`npx -y ${PACKAGE_PLACEHOLDER} ${bin}`)) continue;
+      if (line.includes(`npx -y ${SPEC} ${bin}`)) continue;
       offenders.push(`${where}  ${line.trim().slice(0, 100)}`);
     }
   }
@@ -62,7 +64,7 @@ test('no source file names an editor npm package or pins an editor version', () 
   assert.deepEqual(offenders, [], `editor package names or versions in skill sources:\n${offenders.join('\n')}`);
 });
 
-test('the allowed-tools lines permit the placeholder npx form', () => {
+test('the allowed-tools lines permit the exact-pinned npx form', () => {
   const expectations = {
     'sw-design-requirements': 'sw-specs-editor',
     'sw-design-solution': 'sw-specs-editor',
@@ -76,7 +78,7 @@ test('the allowed-tools lines permit the placeholder npx form', () => {
     assert.ok(line, `${skill}: no allowed-tools line`);
     assert.doesNotMatch(line, new RegExp(`Bash\\((sw-specs-editor|sw-tender-discovery-tool) `),
       `${skill}: allowed-tools still permits a bare editor CLI`);
-    assert.ok(line.includes(`Bash(npx -y ${PACKAGE_PLACEHOLDER} ${editor} *)`),
+    assert.ok(line.includes(`Bash(npx -y ${SPEC} ${editor} *)`),
       `${skill}: allowed-tools does not permit the npx form for ${editor}`);
   }
 });

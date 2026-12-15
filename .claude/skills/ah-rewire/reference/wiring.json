@@ -4,7 +4,7 @@
     "harness": {
       "path": "sw-agentic-harness",
       "package": "@shopware-ag/sw-agentic-harness",
-      "cli": "bin/cli.mjs",
+      "cli": "lib/cli.mjs",
       "placeholder": "{{HARNESS_PACKAGE}}",
       "install": { "kind": "harness-apply", "args": ["apply", "--yes", "--agent", "claude-code", "--agent", "codex", "--agent", "cursor", "--agent", "copilot"] },
       "targets": [

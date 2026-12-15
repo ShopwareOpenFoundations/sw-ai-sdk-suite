@@ -24,7 +24,7 @@ export function json(value) {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-// Read from argv rather than threaded through every call: `bin/cli.mjs`
+// Read from argv rather than threaded through every call: `lib/cli.mjs`
 // dispatches some usage errors before any flag parsing has happened, and those
 // must honour `--json` too. `setFormat`/`setVerbose` exist so a unit test can
 // drive this without re-spawning the process.

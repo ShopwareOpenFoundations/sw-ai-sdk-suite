@@ -5,7 +5,7 @@ The Tender Discovery Tool: a local live page for one working document. The skill
 **The protocol is not in this file.** Run
 
 ```
-npx -y {{HARNESS_PACKAGE}} sw-tender-discovery-tool guide
+npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool guide
 ```
 
 and follow it: the xlsx import, start, poll, emit, redelivery and close, and every command's `next_step:` line. This file adds only what `guide` cannot know: the install gate, which batch kinds this skill runs, the subagent brief, and the close report.
@@ -48,7 +48,7 @@ Invoke it with the Skill tool: skill "sw-discover-tender", args "<doc path> --ed
   (kind=intake: args "<source path> --editor-session <url> --intake" — first run on the source).
 If the Skill tool is not available to you, read the SKILL.md of the `sw-discover-tender` skill and follow it exactly.
 Rules: never ask the user a question with a structured question tool (Claude Code: `AskUserQuestion`; Codex: `request_user_input`); every gap becomes a section 5 block with options; emit progress with
-  npx -y {{HARNESS_PACKAGE}} sw-tender-discovery-tool emit progress "<step>" --batch <id>
+  npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool emit progress "<step>" --batch <id>
   before each procedure step and before/after each agent spawn; never write into a confirmed item's Client Response or Internal note except through `patch`; never edit the client's file.
 Context — last chat entries (newest last):
 <last 10 lines of var/.sw-agentic-harness/sw-tender-discovery-tool/<slug>/session/chat.jsonl, use `tail -n 10`>

@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PKG_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const CLI = join(PKG_ROOT, 'bin', 'cli.mjs');
+export const CLI = join(PKG_ROOT, 'lib', 'cli.mjs');
 
 /**
  * Run the real CLI. Never throws on a non-zero exit — the exit code is data.

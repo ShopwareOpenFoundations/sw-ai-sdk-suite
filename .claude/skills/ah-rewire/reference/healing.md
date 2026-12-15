@@ -31,7 +31,7 @@ Never candidates: `var/.sw-agentic-harness/**` (tool state), `.claude/agent-memo
 ## What the wiring fields mean
 
 - `path` — unit folder, relative to the repository root.
-- `package` — npm name; every `npx -y <package>@<version>` in an installed copy is rewritten to `node <path>/<cli>`, the path being relative to the target or absolute (`--paths`). The editors are command groups of the harness CLI, so `npx -y <harness package>@<version> sw-specs-editor <command>` becomes `node <path>/bin/cli.mjs sw-specs-editor <command>`, the version replaced by the tree.
+- `package` — npm name; every `npx -y <package>@<version>` in an installed copy is rewritten to `node <path>/<cli>`, the path being relative to the target or absolute (`--paths`). The editors are command groups of the harness CLI, so `npx -y <harness package>@<version> sw-specs-editor <command>` becomes `node <path>/lib/cli.mjs sw-specs-editor <command>`, the version replaced by the tree.
 - `placeholder` — harness only: the token its source files carry where the installer writes `<package>@<version>` (`{{HARNESS_PACKAGE}}`). `apply` compares installed copies with the source after the installer's substitution, and rewrites the same token straight to the tree path.
 - `cli` — the file to run instead of the npm package. The KB's is its server bundle.
 - `install.kind` — `harness-apply` (installer with a JSON result body, run with `--root <target> --json`; `install.args` carries one `--agent` per host). `install.args` is the fixed part of the command.

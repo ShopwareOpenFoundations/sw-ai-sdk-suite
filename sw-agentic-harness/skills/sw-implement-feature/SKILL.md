@@ -8,6 +8,10 @@ allowed-tools: Read Write Edit Glob Grep Bash Agent mcp__ShopwareDevKnowledgeBas
 
 # sw-implement-feature
 
+> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.
+
+Started in a folder without `.agents/sw-agentic-harness.lock`, stop with one message naming `sw-setup`.
+
 Implement one feature from its technical spec, under TDD, then hand off to full verification.
 
 ## Inputs

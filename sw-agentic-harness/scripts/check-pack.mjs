@@ -44,7 +44,7 @@ if (empty.length) {
 // What the package is useless without must be in the tarball, and what must
 // never ship must not be. The allow-list above covers the rest.
 const required = [
-  'bin/cli.mjs', 'plugin.json', 'THIRD-PARTY-NOTICES.md',
+  'lib/cli.mjs', 'plugin.json', 'THIRD-PARTY-NOTICES.md',
   'skills/sw-specs-editor/SKILL.md', 'skills/sw-tender-discovery-tool/SKILL.md',
   'sw-specs-editor/bin/cli.mjs', 'sw-specs-editor/lib/server.mjs', 'sw-specs-editor/page/index.html',
   'sw-tender-discovery-tool/bin/cli.mjs', 'sw-tender-discovery-tool/lib/server.mjs', 'sw-tender-discovery-tool/page/index.html',
@@ -56,7 +56,7 @@ if (missing.length) {
   for (const path of missing) console.error(`  ${path}`);
   process.exit(1);
 }
-const leaked = listed.filter((path) => /(^|\/)(test|scripts)\//.test(path) || /(^|\/)marked\.min\.js$/.test(path) && path !== 'third-party/marked/marked.min.js'
+const leaked = listed.filter((path) => /(^|\/)(test|scripts)\//.test(path) || /^bin\//.test(path) || /(^|\/)marked\.min\.js$/.test(path) && path !== 'third-party/marked/marked.min.js'
   || /^sw-[a-z-]+\/(package\.json|skills\/)/.test(path));
 if (leaked.length) {
   console.error('must not ship:');

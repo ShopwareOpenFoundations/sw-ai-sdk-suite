@@ -27,9 +27,11 @@ npm run gen
 ```text
 skills/ agents/        authored; the plugin itself
 adapters/              generated per-host agent formats (codex, copilot)
+hooks/                 generated hooks.json of the Claude Code plugin
+assets/                the plugin icon
 project/               what the installer writes into a project besides skills and agents
   entry/ hooks/ config/    see project/README.md
-bin/ lib/              installer CLI
+lib/                   installer CLI (lib/cli.mjs); no top-level bin/, claude.ai rejects it
 sw-specs-editor/       the Specs Editor: its own bin/, lib/, page/, test/; command group of the CLI
 sw-tender-discovery-tool/  the Tender Discovery Tool, same shape
 third-party/           the one vendored copy of marked, served by both editors
@@ -38,7 +40,7 @@ scripts/ test/         generators, checks, tests
 
 ## Rules that bite
 
-- **`adapters/codex/*.toml`, `adapters/copilot/*.agent.md`, `project/hooks/sw-knowledge-routing.mjs` and `project/entry/cursor/*.mdc` are generated** from
+- **`adapters/codex/*.toml`, `adapters/copilot/*.agent.md`, `hooks/hooks.json`, `project/hooks/sw-knowledge-routing.mjs` and `project/entry/cursor/*.mdc` are generated** from
   `agents/*.md` and `project/entry/router.md` by `scripts/gen-codex-agents.mjs`,
   `scripts/gen-copilot-agents.mjs` and `scripts/gen-routing.mjs`. Never hand-edit them — run `npm run gen`
   and commit the output. `npm run gen:check` fails the build on drift.
@@ -48,7 +50,9 @@ scripts/ test/         generators, checks, tests
   past the cap, move material into `reference/*.md` beside it — that is
   **reorganisation, never compression**. Audit the split against the
   pre-split file line by line; do not drop meaning to make the number work.
-- **An editor call in a skill is `npx -y {{HARNESS_PACKAGE}} <editor> <command>`.** The installer writes this package's name and exact version over the placeholder in every host's copy; never write `@latest` or a version there. `test/pinned-cli.test.mjs` and `test/editor-skills.test.mjs` enforce it.
+- **Every `npx` call of this package in a skill is `npx -y @shopware-ag/sw-agentic-harness@<package version>`.** The version equals `package.json`'s `version`; it is updated with every version bump. Never write `@latest`, a range or a placeholder there. The tests enforce it.
+- **Every `SKILL.md` carries the "Names" paragraph** directly under its title, word for word the same; a content test enforces it.
+- **The default branch holds only released work.** A merge that changes the harness is followed by its release at once: the plugin is served from the default branch, so a fresh install between merge and release gets unreleased skills under the last version label.
 - **Skills stay agent-neutral.** No `${CLAUDE_SKILL_DIR}`, no `$ARGUMENTS`, no
   `SendMessage` or `subagent_type`, no literal `.claude/…` path. Any prose that
   asks the user a question names both Claude Code's and Codex's question
@@ -76,4 +80,5 @@ published tarball, and never run on a user's machine.
 `claude plugin validate <dir> --strict` resolves a directory to one manifest
 and returns `contents: []` on its own, so run it against all four explicit
 targets — `.claude-plugin/plugin.json`, `../.claude-plugin/marketplace.json`,
-`skills`, `agents` — not just the directory.
+`skills`, `agents` — and against the plugin directory too
+(`claude plugin validate --strict .`).

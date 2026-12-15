@@ -19,7 +19,7 @@ The harness lives in one git repository: two units at its root (`sw-agentic-harn
 
 **In scope** (only what the brief's task needs):
 
-- `sw-agentic-harness/**` — the harness plugin: `skills/<name>/SKILL.md` + `reference/`, `agents/<name>.md`, installer `bin/` + `lib/`, `scripts/`, `test/`, `project/` (`entry/`, `hooks/`, `config/`), `plugin.json`, `.claude-plugin/`, `README.md`, `CONTRIBUTING.md`, `package.json`
+- `sw-agentic-harness/**` — the harness plugin: `skills/<name>/SKILL.md` + `reference/`, `agents/<name>.md`, installer `lib/` (`lib/cli.mjs`), `scripts/`, `test/`, `project/` (`entry/`, `hooks/`, `config/`), `plugin.json`, `.claude-plugin/`, `README.md`, `CONTRIBUTING.md`, `package.json`
 - `sw-agentic-harness/sw-specs-editor/**` and `sw-agentic-harness/sw-tender-discovery-tool/**` — `bin/`, `lib/`, `page/`, `test/`
 - `sw-dev-kb-factory/**` — `src/`, `ingest/` and its prompts, `scripts/`, `test/`, `docs/`
 - Root layer: `.claude/skills/{ah-*,kb-factory-*}/`, `.claude/agents/{ah-*,kb-factory-*}.md`, `.claude/hooks/kb-verify-*.sh`, `.mcp.json`, `.claude-plugin/marketplace.json`, `README.md`, `AGENTS.md`, `docs/README.md`

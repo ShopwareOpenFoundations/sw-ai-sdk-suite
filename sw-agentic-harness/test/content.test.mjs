@@ -152,6 +152,50 @@ test('the version agrees across every manifest', () => {
   assert.equal(market.plugins[0].source, './' + basename(PKG_ROOT));
 });
 
+const NAMES_PARAGRAPH = '> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.';
+
+test('every SKILL.md carries the Names paragraph directly under its title', () => {
+  for (const skill of skills()) {
+    const lines = readFileSync(join(PKG_ROOT, skill.root, 'SKILL.md'), 'utf8').split('\n');
+    const title = lines.findIndex((l) => l === `# ${skill.name}`);
+    assert.ok(title > 0, `${skill.name}: no "# ${skill.name}" title`);
+    assert.equal(lines[title + 1], '', `${skill.name}: blank line after the title expected`);
+    assert.equal(lines[title + 2], NAMES_PARAGRAPH, `${skill.name}: the Names paragraph is not directly under the title`);
+  }
+});
+
+test('every skill but sw-setup stops without the lock and names sw-setup', () => {
+  for (const skill of skills().filter((s) => s.name !== 'sw-setup')) {
+    const text = readFileSync(join(PKG_ROOT, skill.root, 'SKILL.md'), 'utf8');
+    assert.match(text, /Started in a folder without `\.agents\/sw-agentic-harness\.lock`, stop with one message naming `sw-setup`\./,
+      `${skill.name}: no lock stop line`);
+  }
+});
+
+test('the marketplace version and the plugin switch agree with the package', () => {
+  const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
+  const plugin = JSON.parse(readFileSync(join(PKG_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
+  assert.equal(market.metadata.version, PKG_VERSION);
+  assert.equal(market.owner.name, 'shopware AG');
+  assert.equal(plugin.author.name, 'shopware AG');
+  assert.equal(JSON.parse(readFileSync(join(PKG_ROOT, 'plugin.json'), 'utf8')).author.name, 'shopware AG');
+  assert.equal(market.plugins[0].description, plugin.description);
+  assert.equal(plugin.icon, './assets/icon.png');
+  assert.ok(existsSync(join(PKG_ROOT, 'assets', 'icon.png')), 'the icon is missing');
+});
+
+test('the plugin switch names <plugin>@<marketplace>', (t) => {
+  const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
+  const plugin = JSON.parse(readFileSync(join(PKG_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
+  const settings = JSON.parse(readFileSync(join(PKG_ROOT, 'project', 'config', 'claude-settings.json'), 'utf8'));
+  if (settings.pluginSwitch === undefined) {
+    t.skip('project/config/claude-settings.json has no pluginSwitch key yet (the installer change adds it)');
+    return;
+  }
+  const key = `${plugin.name}@${market.name}`;
+  assert.ok(JSON.stringify(settings.pluginSwitch).includes(key), `pluginSwitch does not name ${key}`);
+});
+
 test('the package holds no mcp.json or .mcp.json; the installer writes the MCP entries', () => {
   assert.equal(existsSync(join(PKG_ROOT, 'mcp.json')), false);
   assert.equal(existsSync(join(PKG_ROOT, '.mcp.json')), false);
