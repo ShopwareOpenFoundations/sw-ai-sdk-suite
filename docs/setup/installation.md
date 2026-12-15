@@ -101,6 +101,49 @@ as a bare `.vscode/` only produce `candidates`; they never make an agent a
 target. Changing the target agents changes the committed lock, so it applies
 to every developer of the project.
 
+## Claude Code: the marketplace plugin
+
+For Claude Code, the skills and sub-agents also come as a plugin, `sw`, from
+the marketplace `shopwareopenfoundations-sw-ecosystem`. In Claude Code:
+
+```text
+/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
+/plugin install sw@shopwareopenfoundations-sw-ecosystem
+```
+
+To turn it on for the whole team, install it at project scope from a shell.
+That writes the entry into the committed `.claude/settings.json`; each
+colleague still installs the plugin once per clone.
+
+```bash
+claude plugin install sw@shopwareopenfoundations-sw-ecosystem --scope project
+```
+
+The plugin carries the skills, the sub-agents and the research hook. It cannot
+ship settings, permission rules, MCP servers or entry files, so run the project
+step once per Shopware project and commit the result:
+
+```bash
+npx -y @shopware-ag/sw-agentic-harness@latest apply --yes --config-only --agent claude-code
+```
+
+It writes the lock, the MCP servers, the permission rules, the sandbox setting
+and the router block, and no skills, sub-agents or hook script. Until it has
+run, the skills stop with one message that names `sw-setup`, and `sw-setup`
+offers the step.
+
+- **Skill names.** From the plugin, skills read `/sw:sw-<skill>` and sub-agents
+  `sw:sw-<agent>`. The bare `/sw-<skill>` also works unless another command uses
+  the name.
+- **One mode per agent.** In one project Claude Code gets the harness from the
+  installer copy or from the plugin, never both. Codex, Copilot and Cursor
+  always use the installer.
+- **Switching.** `apply --yes --config-only --switch --agent claude-code` moves
+  an installer setup to the plugin and removes the copies nobody edited.
+  `apply --yes --switch --agent claude-code` moves back.
+- **Which one.** With several client projects, prefer the installer: each
+  repository pins its own harness version. With one project, either works.
+
 ## What it writes
 
 ![What the installer writes into the repository, per coding agent](../assets/diagrams/what-it-writes.svg)
@@ -205,11 +248,8 @@ of the three is missing, the configuration is incomplete.
 
 ## Install for your user instead of the project
 
-```bash
-npx -y @shopware-ag/sw-agentic-harness@latest install --scope user --agent claude-code
-```
-
-`--scope user` writes the skills, sub-agents and configuration under your home
-directory, so they are available in every project. It writes **no entry-file
-block and no hook**: for those, install at project scope. The default is
-`project`: nothing is written under `~` unless you ask for it.
+`install`, `apply` and `plan` do not accept `--scope user`. For Claude Code,
+install the plugin at user scope instead (`/plugin install sw@shopwareopenfoundations-sw-ecosystem`); it still
+needs the project step above in each Shopware project. Codex, Copilot and
+Cursor install per project. `uninstall --scope user` removes a user-level
+install made by an earlier release.

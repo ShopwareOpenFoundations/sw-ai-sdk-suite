@@ -15,7 +15,7 @@ component does.
 
 | Component | npm package | How you get it |
 | --- | --- | --- |
-| [Agentic Harness](agentic-harness.md) | `@shopware-ag/sw-agentic-harness` | you install it, it is the entry point |
+| [Agentic Harness](agentic-harness.md) | `@shopware-ag/sw-agentic-harness` | you install it, it is the entry point; for Claude Code also the plugin `sw` |
 | [Dev Knowledgebase](knowledge-base.md) | `@shopware-ag/sw-dev-knowledge-base-mcp` | registered by the installer, fetched by your coding agent |
 | [Specs Editor](specs-editor.md) | inside `@shopware-ag/sw-agentic-harness` | installed with the harness |
 | [Tender Discovery Tool](tender-discovery-tool.md) | inside `@shopware-ag/sw-agentic-harness` | installed with the harness |

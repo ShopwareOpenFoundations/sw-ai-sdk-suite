@@ -46,9 +46,11 @@ npx -y @shopware-ag/sw-agentic-harness@latest <command> [flags]
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--agent claude-code\|codex\|copilot\|cursor` | resolved as above | Select a coding agent. Repeatable. Not accepted by `uninstall` |
-| `--scope project\|user` | `project` | `user` installs into your home directory instead of the repository |
+| `--scope project\|user` | `project` | `user` is accepted only by `uninstall`, to remove a user-level install from an earlier release |
 | `--root <path>` | current directory | The project root to work on |
 | `--yes` | | Required by `apply` and `uninstall`. `install` implies it |
+| `--config-only` | | With `apply`: write only the configuration, no skills or sub-agents. The project step for the Claude Code plugin |
+| `--switch` | | With `apply`: move Claude Code between the installer copy and the plugin |
 | `--json` | | Print the result object instead of the human summary |
 | `--verbose` | | Keep the human summary and add the per-file detail |
 

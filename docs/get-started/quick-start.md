@@ -63,6 +63,13 @@ installed files: your colleagues then get the same setup from git.
 Want to look first? `status` is read-only and `plan` prints the exact diff.
 Neither writes anything. Replace `install` with either one in the command above.
 
+{: .note }
+Claude Code only? You can take the skills and sub-agents from the marketplace
+plugin instead: `/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite`,
+then `/plugin install sw@shopwareopenfoundations-sw-ecosystem`. It needs one project step for the MCP servers and
+permission rules, see
+[Claude Code: the marketplace plugin](../setup/installation.md#claude-code-the-marketplace-plugin).
+
 ## 2. Restart your coding agent
 
 Every coding agent reads its configuration at startup. The last line of the

@@ -13,6 +13,7 @@ coding agents. It is the entry point of the SDK.
 {: .fs-6 .fw-300 }
 
 - npm: `@shopware-ag/sw-agentic-harness`
+- Claude Code plugin: `sw@shopwareopenfoundations-sw-ecosystem`
 - Source: [`sw-agentic-harness/`](https://github.com/ShopwareOpenFoundations/sw-ai-sdk-suite/tree/master/sw-agentic-harness) in the SDK suite
 
 <details open markdown="block">
@@ -34,9 +35,11 @@ coding agents. It is the entry point of the SDK.
 | Editors | The [Specs Editor](specs-editor.md) and the [Tender Discovery Tool](tender-discovery-tool.md), as command groups of the CLI |
 | Installer | The `sw-agentic-harness` CLI |
 
-It is **not** a plugin: the configuration the skills need (MCP servers,
-permission rules, hooks) has no plugin vehicle on any of the four coding
-agents, so an installer writes it.
+For Claude Code it also comes as a marketplace plugin, `sw`, from the
+marketplace `shopwareopenfoundations-sw-ecosystem`. The plugin carries the skills, the sub-agents and the
+research hook. The rest of the configuration (MCP servers, permission rules,
+entry files) has no plugin vehicle, so the installer writes it in both cases.
+See [Claude Code: the marketplace plugin](../setup/installation.md#claude-code-the-marketplace-plugin).
 
 ## Skills
 

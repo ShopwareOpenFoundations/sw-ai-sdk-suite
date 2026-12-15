@@ -62,6 +62,19 @@ never blocks readiness, and with no network the row just says it could not
 check. The editors have no row of their own: their version is the harness
 version.
 
+### Claude Code plugin
+
+If Claude Code takes the harness from the plugin, update the plugin, then
+re-run the project step so the configuration matches:
+
+```bash
+claude plugin update sw@shopwareopenfoundations-sw-ecosystem
+npx -y @shopware-ag/sw-agentic-harness@latest apply --yes --config-only --agent claude-code
+```
+
+The lock records the expected version, and `sw-setup` reports a plugin that
+differs.
+
 ## Update the editors
 
 Nothing extra to run. The Specs Editor and the Tender Discovery Tool ship

@@ -48,7 +48,7 @@ message that only mentions the skill's name may or may not start it.
 
 | Coding agent | Type |
 | --- | --- |
-| Claude Code | `/sw-design-requirements ...` |
+| Claude Code | `/sw-design-requirements ...`; from the plugin also `/sw:sw-design-requirements ...` |
 | Codex | `$sw-design-requirements ...` |
 | GitHub Copilot, Cursor | Ask for it by name in the chat, for example "run the sw-design-requirements skill on ..." |
 

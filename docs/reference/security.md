@@ -24,8 +24,8 @@ over the network.
 - **Only what you start.** The two packages have zero runtime dependencies and
   no install hooks: nothing runs when a package is downloaded, only the command
   you invoke.
-- **The installer writes into the project by default.** Nothing goes under your
-  home directory unless you pass `--scope user`.
+- **The installer writes into the project.** It writes nothing under your home
+  directory. The Claude Code plugin, if you use it, is stored by Claude Code.
 - **It never overwrites what is not its own.** A file it did not write, or a
   file you edited, is reported and left alone. Permission rules are only ever
   added, never removed or loosened.

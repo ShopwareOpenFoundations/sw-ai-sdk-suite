@@ -50,6 +50,17 @@ If you installed with `--scope user`, uninstall with the same scope:
 npx -y @shopware-ag/sw-agentic-harness@latest uninstall --yes --scope user
 ```
 
+### Claude Code plugin
+
+`uninstall` removes the configuration the project step wrote. The plugin itself
+belongs to Claude Code: remove it there, with the scope you installed it at,
+and drop the marketplace if you no longer need it.
+
+```bash
+claude plugin uninstall sw@shopwareopenfoundations-sw-ecosystem --scope project
+claude plugin marketplace remove shopwareopenfoundations-sw-ecosystem
+```
+
 ## What it removes and what it keeps
 
 ![What uninstall removes and what it keeps](../assets/diagrams/uninstall.svg)

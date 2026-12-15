@@ -46,6 +46,23 @@ The checkout root is the AH development root: start every harness, KB-factory an
 - `specs/`: the public harness decision log.
 - `docs/`: the SDK guides, a Jekyll site published by GitHub Pages; see `docs/README.md`.
 
+## Install into a Shopware project
+
+From the project root, for Claude Code, Codex, GitHub Copilot and Cursor:
+
+```bash
+npx -y @shopware-ag/sw-agentic-harness@latest install
+```
+
+For Claude Code, the harness also comes as the plugin `sw` from the marketplace `shopwareopenfoundations-sw-ecosystem`:
+
+```text
+/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
+/plugin install sw@shopwareopenfoundations-sw-ecosystem
+```
+
+The plugin needs a one-time project step for the MCP servers, permission rules and router block. See `docs/setup/installation.md` and `sw-agentic-harness/README.md`, section Distribution.
+
 ## Hosts
 
 The shipped units and the installed Shopware project work with Claude Code, Codex, Cursor and GitHub Copilot. The root tooling in `.claude/` is for Claude Code only.
