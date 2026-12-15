@@ -9,7 +9,7 @@ release.
 
 ### Added
 
-- Claude Code plugin channel: `sw-ecosystem-agentic-harness` from the marketplace `shopwareopenfoundations-sw-ecosystem`; the plugin carries the skills, sub-agents and a routing hook that stays silent outside a project holding the lock.
+- Claude Code plugin channel: `sw` from the marketplace `shopwareopenfoundations-sw-ecosystem`; the plugin carries the skills, sub-agents and a routing hook that stays silent outside a project holding the lock.
 - `apply --config-only`, the project step for Claude Code in plugin mode: lock, MCP servers, rules, sandbox setting and router block, no skills or sub-agents.
 - One mode per host in the lock (`agents.<host>.mode`, `installer` or `plugin`; no mode reads as `installer`), reported by `status`, and `--switch` to change Claude Code's mode.
 - A plugin switch (`enabledPlugins` `false`) written into `.claude/settings.json` by a full Claude Code `apply`, so a developer's user-level plugin does not load a second copy.

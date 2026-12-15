@@ -63,15 +63,17 @@ Two channels carry the same skills and sub-agents.
 | npm installer | Claude Code, Codex, Copilot, Cursor | `npx -y @shopware-ag/sw-agentic-harness@latest install` (see Install) |
 | Claude Code marketplace plugin | Claude Code | the two commands below |
 
-The plugin is `sw-ecosystem-agentic-harness`, from the marketplace
-`shopwareopenfoundations-sw-ecosystem`:
+The plugin is `sw`, from the marketplace
+`shopwareopenfoundations-sw-ecosystem`. Plugin skills read `/sw:sw-<skill>` and sub-agents `sw:sw-<agent>`; the bare `/sw-<skill>` works in both modes unless another command uses the name.
+
+Install:
 
 ```text
 /plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
-/plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem
+/plugin install sw@shopwareopenfoundations-sw-ecosystem
 ```
 
-- **Project scope (recommended):** `claude plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem --scope project`
+- **Project scope (recommended):** `claude plugin install sw@shopwareopenfoundations-sw-ecosystem --scope project`
   writes the entry into the committed `.claude/settings.json`. That turns the
   plugin on for your collaborators but does not download it: each one installs it
   once per clone.

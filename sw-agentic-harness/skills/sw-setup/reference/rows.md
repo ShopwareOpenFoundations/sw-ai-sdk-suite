@@ -285,7 +285,7 @@ part of "Yes, run it".
     the user to run `sw-setup` again; do not re-run step 1 from the old skill
     text. The lock is committed, so the update is a change for the whole project.
   - **Plugin mode:** run no command. Tell the user to run
-    `claude plugin update sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem`,
+    `claude plugin update sw@shopwareopenfoundations-sw-ecosystem`,
     restart Claude Code, then run `sw-setup` again; its Harness version row then
     offers the project step.
 - **Blocks:** nothing. Out of date is not broken.

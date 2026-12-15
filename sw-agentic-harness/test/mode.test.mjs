@@ -10,7 +10,7 @@ import {
   LOCK, cleanup, exists, hostRepo, parse, readJson, readLock, readText, run, shopwareRepo,
 } from './helpers.mjs';
 
-const SWITCH = 'sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem';
+const SWITCH = 'sw@shopwareopenfoundations-sw-ecosystem';
 const PLUGIN_STEP = ['apply', '--yes', '--config-only', '--agent', 'claude-code'];
 const SKILL = '.claude/skills/sw-setup/SKILL.md';
 const HOOK = '.claude/hooks/sw-knowledge-routing.mjs';
@@ -162,7 +162,7 @@ test('--scope user on install, apply and plan exits 2 and names the plugin; unin
     for (const cmd of ['install', 'apply', 'plan']) {
       const r = run([cmd, '--yes', '--scope', 'user', '--agent', 'claude-code'], { env });
       assert.equal(r.code, 2, cmd);
-      assert.match(parse(r).error, /sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem/);
+      assert.match(parse(r).error, /sw@shopwareopenfoundations-sw-ecosystem/);
       assert.match(parse(r).error, /Codex, Copilot and Cursor install per project/);
     }
     assert.equal(exists(home, '.agents'), false);

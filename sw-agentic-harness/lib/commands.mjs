@@ -24,7 +24,7 @@ import { RESTART } from './render.mjs';
 import { dirname } from 'node:path';
 
 const RUN = 'sw-agentic-harness';
-const PLUGIN_INSTALL = '/plugin install sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem';
+const PLUGIN_INSTALL = '/plugin install sw@shopwareopenfoundations-sw-ecosystem';
 
 class UsageError extends Error {
   constructor(message, help) { super(message); this.help = help; }

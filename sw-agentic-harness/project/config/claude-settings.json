@@ -22,8 +22,8 @@
   ],
   "pluginSwitch": [
     {
-      "id": "enabledPlugins.sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem",
-      "pointer": "/enabledPlugins/sw-ecosystem-agentic-harness@shopwareopenfoundations-sw-ecosystem",
+      "id": "enabledPlugins.sw@shopwareopenfoundations-sw-ecosystem",
+      "pointer": "/enabledPlugins/sw@shopwareopenfoundations-sw-ecosystem",
       "op": "set",
       "value": false
     }

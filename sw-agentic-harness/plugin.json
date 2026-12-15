@@ -1,6 +1,6 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "sw-ecosystem-agentic-harness",
+  "name": "sw",
   "version": "0.1.20",
   "description": "Shopware 6 agentic harness: sw-* skills and sub-agents for requirements, specs, implementation, verification and documentation, with an installer CLI that writes them into Claude Code, Codex, GitHub Copilot and Cursor. The knowledge-base MCP is a separate npm package; the Specs Editor and the Tender Discovery Tool ship inside this one.",
   "author": {
