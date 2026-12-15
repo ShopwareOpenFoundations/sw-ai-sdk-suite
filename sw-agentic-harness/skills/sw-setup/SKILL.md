@@ -2,7 +2,7 @@
 name: sw-setup
 description: Print one environment-readiness table for the project's development/test setup — vendor/, Node, shopware-cli, the KB MCP, the acceptance-test project, Playwright browsers, its .env, per-plugin test scaffolding, the project wiki, `.gitignore` and whether the SW AH npm packages are current, plus the installer CLI's own configuration/drift status. Stops when every row is ticked. When rows are missing, asks one yes/no question and delegates the fix to the installer CLI. Use when asked to set up the project, check if the environment is ready, or bootstrap the tests. Never designs, implements or verifies a feature itself — that's sw-design-solution, sw-implement-feature and sw-verify-feature; run this one up front, before them. Never writes a coding agent's configuration file itself — that's the installer CLI.
 when_to_use: Trigger phrases — "set up the project", "is the environment ready", "bootstrap the tests", "sw-setup".
-allowed-tools: Read Glob Grep AskUserQuestion Skill Bash mcp__ShopwareDevKnowledgeBase__kb_status Bash(npx -y @shopware-ag/sw-agentic-harness@0.1.20 *)
+allowed-tools: Read Glob Grep AskUserQuestion Skill Bash mcp__ShopwareDevKnowledgeBase__kb_status Bash(npx -y @shopware-ag/sw-agentic-harness@0.1.21 *)
 ---
 
 # sw-setup
@@ -22,7 +22,7 @@ copy of this skill can go stale while the CLI does not. For the current
 source of truth, run:
 
 ```
-npx -y @shopware-ag/sw-agentic-harness@0.1.20 guide
+npx -y @shopware-ag/sw-agentic-harness@0.1.21 guide
 ```
 
 This skill only renders the CLI's output as a table and relays its one
@@ -39,7 +39,7 @@ question; it never restates or re-implements the install protocol.
 Run:
 
 ```
-npx -y @shopware-ag/sw-agentic-harness@0.1.20 status --json
+npx -y @shopware-ag/sw-agentic-harness@0.1.21 status --json
 ```
 
 `--json` is mandatory for every call this skill makes: without it the CLI
@@ -95,7 +95,7 @@ yourself — the CLI's `plan` command already has it (except the no-lock project
 step, which skips `plan`: `reference/rows.md`, Harness mode):
 
 ```
-npx -y @shopware-ag/sw-agentic-harness@0.1.20 plan --json
+npx -y @shopware-ag/sw-agentic-harness@0.1.21 plan --json
 ```
 
 List the concrete steps in plain words: environment-row fixes in order
@@ -117,7 +117,7 @@ if you have one (Claude Code: `AskUserQuestion`; Codex: `request_user_input`,
 which is non-blocking outside Plan mode — so end the turn after asking).
 Options:
 - **Yes, run it** — run the environment-row fixes in order, then
-  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 apply --yes --json`
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.21 apply --yes --json`
   (plus one `--agent <id>` per proposed agent on a first install; the project
   step instead of it in plugin mode, per `reference/rows.md`) for the
   configuration changes, then re-run step 1 and print the final table.

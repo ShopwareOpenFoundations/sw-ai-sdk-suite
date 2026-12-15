@@ -25,7 +25,7 @@ from the step-1 `status --json`.
   - Write nothing before the yes. Pass one `--agent <id>` per proposed agent to
     `plan --json` and `apply --yes --json`; `apply` saves them in the lock.
   - Re-run `status --json --agent <id> …` after the apply.
-- A later change of mind: `npx -y @shopware-ag/sw-agentic-harness@0.1.20 agents --agent <id> --json`.
+- A later change of mind: `npx -y @shopware-ag/sw-agentic-harness@0.1.21 agents --agent <id> --json`.
 The lock is committed, so that change applies to every developer of the project.
 
 An agent whose `state` is `not-targeted` is never printed or acted on. Print
@@ -39,11 +39,11 @@ Claude Code gets the harness from the installer copy or from the plugin; Codex, 
 - `installer`: report every row.
 - `plugin`: print `- [x] Harness mode — plugin`. Print no Claude Code skill, sub-agent or hook rows from the installer (the plugin carries them); other agents' rows stay.
 - **No lock** (`targets.source` is `none`): the skill was loaded by the plugin. The step-3 question offers the project step, which writes the lock, MCP servers, rules and router entry, and no skills, sub-agents or hook:
-  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 apply --yes --config-only --agent claude-code --json`
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.21 apply --yes --config-only --agent claude-code --json`
   Skip `plan --json` and print no hook command; list the project step's writes in plain words (lock, MCP servers, permission rules, sandbox setting, router block in `CLAUDE.md`) and print the router text from `entry_files[]` of `status --json`.
-- **Version:** compare this skill's own pin (`@shopware-ag/sw-agentic-harness@0.1.20`) with `installed_version`. Equal: `- [x] Harness version — 0.1.20`. Different: `- [ ] Harness version — plugin 0.1.20, lock <installed_version>`, and the step-3 question offers the project step again.
+- **Version:** compare this skill's own pin (`@shopware-ag/sw-agentic-harness@0.1.21`) with `installed_version`. Equal: `- [x] Harness version — 0.1.21`. Different: `- [ ] Harness version — plugin 0.1.21, lock <installed_version>`, and the step-3 question offers the project step again.
 - **Leftover user-level install:** `user_scope_install` not `null` → `- [ ] Leftover user-level install — <version>`. The step-3 question offers
-  `npx -y @shopware-ag/sw-agentic-harness@0.1.20 uninstall --scope user --yes --json`
+  `npx -y @shopware-ag/sw-agentic-harness@0.1.21 uninstall --scope user --yes --json`
   (the CLI removes it; this skill touches no path under `~`). `null` prints no row.
 
 ## Agent entry files and research sub-agent routing

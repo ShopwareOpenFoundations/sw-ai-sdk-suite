@@ -7,6 +7,8 @@ release.
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-15
+
 ### Added
 
 - Claude Code plugin channel: `sw` from the marketplace `shopwareopenfoundations-sw-ecosystem`; the plugin carries the skills, sub-agents and a routing hook that stays silent outside a project holding the lock.
@@ -23,6 +25,7 @@ release.
 - `sw-setup` reads the host's mode from the lock, offers the project step when there is no lock and reports a leftover user-level install.
 - `SECURITY.md`: the editors ship in this package and are in scope.
 - MCP servers are registered with exact versions (playwright 0.0.87, KB 0.1.10) instead of `@latest`. They update with the harness and `apply`, no longer on every launch.
+- The licence holder is Shopware AG.
 
 ### Removed
 

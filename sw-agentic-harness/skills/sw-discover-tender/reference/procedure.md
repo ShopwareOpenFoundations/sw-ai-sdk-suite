@@ -1,6 +1,6 @@
 # Procedure — the seven steps
 
-Three agents only: `sw-tender-editor`, `sw-product-manager`, `sw-shopware-architect`. No QA agent anywhere in this flow — QA effort sits inside the profile's overhead percentage (AG-5). No general-purpose agent writes a response file of any kind. Every deterministic step below is a runtime CLI call (`npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-tender-discovery-tool <command>`); an agent's only output is its report, saved by the skill and applied with `apply`.
+Three agents only: `sw-tender-editor`, `sw-product-manager`, `sw-shopware-architect`. No QA agent anywhere in this flow — QA effort sits inside the profile's overhead percentage (AG-5). No general-purpose agent writes a response file of any kind. Every deterministic step below is a runtime CLI call (`npx -y @shopware-ag/sw-agentic-harness@0.1.21 sw-tender-discovery-tool <command>`); an agent's only output is its report, saved by the skill and applied with `apply`.
 
 Steps 2-6 repeat until the document is *Ready* (every scope item confirmed). One flow for RFI, RFP, RFQ and project plans alike; a greenfield tender, a tender on an existing project and an internal planning exercise all run the same steps.
 

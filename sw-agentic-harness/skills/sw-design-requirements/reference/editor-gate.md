@@ -2,7 +2,7 @@
 
 Runs before the `--editor` hand-off (step 0). The `sw-specs-editor` skill ships with this plugin and the harness installer writes it with the rest; the check catches a host whose install predates it or has lost it.
 
-What is checked is the **skill**, `sw-specs-editor`, because that is what the hand-off calls. The skill brings the CLI with it — it invokes `npx -y @shopware-ag/sw-agentic-harness@0.1.20 sw-specs-editor`, the CLI of the harness version that installed it.
+What is checked is the **skill**, `sw-specs-editor`, because that is what the hand-off calls. The skill brings the CLI with it — it invokes `npx -y @shopware-ag/sw-agentic-harness@0.1.21 sw-specs-editor`, the CLI of the harness version that installed it.
 
 Check: is the `sw-specs-editor` skill available in this session?
 
