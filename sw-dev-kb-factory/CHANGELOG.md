@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-15
+
+### Changed
+
+- The licence holder is Shopware AG.
+
 ## [0.1.10] - 2026-12-13
 
 ### Changed
