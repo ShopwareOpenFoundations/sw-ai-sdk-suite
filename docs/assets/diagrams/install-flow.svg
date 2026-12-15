@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1050" width="1120" height="1050" role="img" aria-labelledby="title-install-flow">
+<title id="title-install-flow">How the installer runs: from npx install to a ready environment</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/></marker></defs>
+<rect x="0" y="0" width="1120" height="1050" fill="#ffffff"/>
+<rect x="40" y="40" width="250" height="70" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="165" y="70.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">status</text>
+<text x="165" y="90.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">read-only: installed, drifted</text>
+<rect x="40" y="150" width="250" height="70" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="165" y="180.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">plan</text>
+<text x="165" y="200.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">the exact diff, writes nothing</text>
+<rect x="360" y="60" width="460" height="100" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="590" y="95.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">install</text>
+<text x="590" y="115.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">npx -y @shopware-ag/</text>
+<text x="590" y="135.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">sw-agentic-harness@latest install</text>
+<rect x="360" y="220" width="460" height="160" rx="10" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<text x="372" y="265.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Which coding agents?</text>
+<text x="372" y="285.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">1. --agent, if given</text>
+<text x="372" y="305.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">2. the target agents in the lock</text>
+<text x="372" y="325.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">3. the agents the lock records as installed</text>
+<text x="372" y="345.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">4. an interactive picker (terminal only)</text>
+<rect x="870" y="260" width="220" height="80" rx="10" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<text x="980" y="285.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">exit 2</text>
+<text x="980" y="305.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">prints the four</text>
+<text x="980" y="325.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">install --agent &lt;a&gt; lines</text>
+<rect x="360" y="430" width="460" height="140" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<text x="372" y="465.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Write, per agent</text>
+<text x="372" y="485.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">skills and sub-agents</text>
+<text x="372" y="505.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">MCP servers and permission rules</text>
+<text x="372" y="525.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">router block in the agent entry file</text>
+<text x="372" y="545.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">SubagentStart hook (Claude Code, Codex)</text>
+<rect x="360" y="620" width="460" height="70" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="2"/>
+<text x="590" y="650.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Record what was written, commit it</text>
+<text x="590" y="670.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">.agents/sw-agentic-harness.lock</text>
+<rect x="360" y="740" width="460" height="60" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="590" y="775.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Restart the coding agent</text>
+<rect x="360" y="850" width="460" height="70" rx="10" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="590" y="880.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Run the sw-setup skill</text>
+<text x="590" y="900.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">checks and completes the environment</text>
+<rect x="360" y="960" width="460" height="60" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<text x="590" y="995.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Readiness table: every row ticked</text>
+<line x1="290" y1="75" x2="360" y2="110" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+<line x1="290" y1="185" x2="360" y2="110" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+<line x1="590" y1="160" x2="590" y2="220" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="820" y1="300" x2="870" y2="300" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="827" y="275" width="34" height="21" fill="#ffffff" opacity="0.9"/>
+<text x="829" y="290.6" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" xml:space="preserve">none</text>
+<line x1="590" y1="380" x2="590" y2="430" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="590" y1="570" x2="590" y2="620" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="590" y1="690" x2="590" y2="740" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="590" y1="800" x2="590" y2="850" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="590" y1="920" x2="590" y2="960" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="100" y="253.3" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">optional: look first</text>
+</svg>
