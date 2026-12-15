@@ -135,9 +135,9 @@ configuration is the same on every machine. In `.codex/config.toml` the
 knowledge-base tools are pre-approved, because the server is read-only; other
 servers still ask.
 
-Both servers are registered at `@latest` on purpose: a browser driver and a
-documentation corpus both go stale if pinned. Everything else is pinned
-exactly: every call an installed skill makes runs
+Both servers are registered at an exact version, not `@latest`: they move with
+the harness, through `install` or `apply --yes`, never on an agent launch. The
+same holds for the skills: every call an installed skill makes runs
 `@shopware-ag/sw-agentic-harness@<version>`, the version that installed it.
 
 For Claude Code it merges these permission rules into `.claude/settings.json`

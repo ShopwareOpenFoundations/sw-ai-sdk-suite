@@ -93,8 +93,8 @@ Requires Node 20 or later.
 
 {: .note }
 On its own, pin an exact version: the corpus is part of the package, so the
-version is the content. Inside the SDK the installer registers it at `@latest`
-instead, so the agents always read the newest corpus.
+version is the content. Inside the SDK the installer does the same: it
+registers the exact version this harness release was built with.
 
 | Flag | Environment variable | Effect |
 | --- | --- | --- |
@@ -104,8 +104,9 @@ instead, so the agents always read the newest corpus.
 
 ## Update and uninstall
 
-- **Update:** inside the SDK, nothing to run. A restart of your coding agent
-  picks up the newest published build. On its own, change the pinned version.
+- **Update:** inside the SDK, update the harness: a new harness release moves
+  the pinned version, and `install` writes it into every agent's MCP config.
+  See [Update](../setup/update.md). On its own, change the pinned version.
 - **Uninstall:** `uninstall` of the SDK removes the server's registration from
   every agent. On its own, remove the entry from your MCP configuration. The
   server leaves no files behind.

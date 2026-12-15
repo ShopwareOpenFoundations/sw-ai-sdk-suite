@@ -15,7 +15,7 @@ agent and let `sw-setup` finish the environment. About five minutes.
 ## Before you start
 
 - A Shopware 6 project checked out locally.
-- Node 20 or later (`node -v`).
+- Node 20.15 or later (`node -v`).
 - At least one coding agent: Claude Code, OpenAI Codex, GitHub Copilot or
   Cursor.
 

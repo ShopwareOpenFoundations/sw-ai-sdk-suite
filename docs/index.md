@@ -31,13 +31,13 @@ of the environment.
 | Component | What it does | How it reaches your project |
 | --- | --- | --- |
 | [Agentic Harness](components/agentic-harness.md) | The `sw-*` skills and sub-agents, and the installer | `npx ... install` |
-| [Dev Knowledgebase](components/knowledge-base.md) | Read-only MCP server with Shopware developer and merchant documentation | Registered by the installer; your agent fetches it at `@latest` |
+| [Dev Knowledgebase](components/knowledge-base.md) | Read-only MCP server with Shopware developer and merchant documentation | Registered by the installer at an exact version; your agent fetches it through `npx` |
 | [Specs Editor](components/specs-editor.md) | Local page to review a PRD or a tech spec | Inside the harness package, installed with it |
 | [Tender Discovery Tool](components/tender-discovery-tool.md) | Local page to work through a client tender | Inside the harness package, installed with it |
 
 Works with **Claude Code, OpenAI Codex, GitHub Copilot and Cursor**. Every
 package has zero runtime dependencies and no install hooks, and is published by
-ShopwareOpenFoundations under the MIT licence.
+shopware AG under the MIT licence.
 
 ## From briefing to wiki page
 

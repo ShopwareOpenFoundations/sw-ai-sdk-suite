@@ -89,7 +89,7 @@ export const diagrams = [
     ],
     nodes: [
       { id: 'harness', x: 30, y: 40, w: 460, h: 110, fill: BLUE, text: 'Agentic Harness\n@shopware-ag/sw-agentic-harness\nthe installer, with both editors inside' },
-      { id: 'kb', x: 30, y: 200, w: 460, h: 100, fill: GREEN, text: 'Dev Knowledgebase\n@shopware-ag/sw-dev-knowledge-base-mcp\nMCP server, fetched by the agent at @latest' },
+      { id: 'kb', x: 30, y: 200, w: 460, h: 100, fill: GREEN, text: 'Dev Knowledgebase\n@shopware-ag/sw-dev-knowledge-base-mcp\nMCP server, pinned by the installer' },
       { id: 'specs', x: 30, y: 340, w: 460, h: 100, fill: VIOLET, text: 'Specs Editor\ninside the harness package\nskill installed with the harness' },
       { id: 'tender', x: 30, y: 470, w: 460, h: 100, fill: VIOLET, text: 'Tender Discovery Tool\ninside the harness package\nskill installed with the harness' },
       { id: 'skills', x: 640, y: 60, w: 460, h: 110, fill: YELLOW, align: 'left', text: 'sw-* skills and sub-agents\nsw-setup, sw-design-requirements, sw-design-solution,\nsw-implement-feature, sw-verify-feature, ...' },

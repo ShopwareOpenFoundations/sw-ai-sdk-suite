@@ -11,7 +11,7 @@
 <rect x="30" y="200" width="460" height="100" rx="10" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
 <text x="260" y="235.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Dev Knowledgebase</text>
 <text x="260" y="255.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">@shopware-ag/sw-dev-knowledge-base-mcp</text>
-<text x="260" y="275.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">MCP server, fetched by the agent at @latest</text>
+<text x="260" y="275.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">MCP server, pinned by the installer</text>
 <rect x="30" y="340" width="460" height="100" rx="10" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2"/>
 <text x="260" y="375.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">Specs Editor</text>
 <text x="260" y="395.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">inside the harness package</text>

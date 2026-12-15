@@ -8,13 +8,13 @@ description: Keep every component of the Shopware AI SDK current.
 # Update
 {: .no_toc }
 
-The four components update on two schedules.
+All four components update together, with the harness.
 {: .fs-6 .fw-300 }
 
 | What | How it updates |
 | --- | --- |
 | [Agentic Harness](../components/agentic-harness.md) with the [Specs Editor](../components/specs-editor.md) and the [Tender Discovery Tool](../components/tender-discovery-tool.md): skills, sub-agents, permission rules, MCP registrations | Re-run `install` at `@latest`, then commit the result |
-| [Dev Knowledgebase](../components/knowledge-base.md) and `playwright`, the MCP servers | By themselves. They are registered at `@latest`, so your agent fetches the newest build the next time it starts one |
+| [Dev Knowledgebase](../components/knowledge-base.md) and `playwright`, the MCP servers | With the harness. They are registered at an exact version, and a harness update writes the new one |
 
 ## Update the Agentic Harness
 
@@ -70,9 +70,10 @@ their skills.
 
 ## Update the MCP servers
 
-Nothing to run. `ShopwareDevKnowledgeBase` and `playwright` are registered at
-`@latest`, so a restart of your coding agent picks up the newest published
-build.
+Nothing extra to run. `ShopwareDevKnowledgeBase` and `playwright` are
+registered at an exact version. Updating the harness writes the versions its
+release ships with into every agent's MCP config; restart your coding agent to
+start them.
 
 ## Upgrading from older versions
 
