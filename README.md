@@ -63,6 +63,18 @@ For Claude Code, the harness also comes as the plugin `sw` from the marketplace 
 
 The plugin needs a one-time project step for the MCP servers, permission rules and router block. See `docs/setup/installation.md` and `sw-agentic-harness/README.md`, section Distribution.
 
+## What if you already have a Agentic Harness setup on your project?
+
+The Shopware AI SDK is added to the AI setup and the Shopware project a team already has. It does not replace them.
+
+- **Your coding agent, your model.** It works with Claude Code, Codex, GitHub Copilot and Cursor. It brings no model, account or telemetry.
+- **Plain files in your repository.** Skills, sub-agents, MCP servers and permission rules go into each agent's own folders. You commit them with the lock file, and one install serves the whole team.
+- **Your configuration stays.** The installer never overwrites a file it did not install, never overwrites your edits and never loosens a permission rule. Its guidance goes into a managed block in your existing `AGENTS.md`, `CLAUDE.md` or `.github/copilot-instructions.md`.
+- **Shopware knowledge is one more MCP server.** It runs locally, offline and read-only. Your project's own knowledge stays in `docs/project-wiki/`.
+- **One version per project, removable in one command.** `uninstall --yes` leaves your specs, wiki, tests and code in place.
+
+Note: The Agentic Harness is a boilerplate. Solution partners are expected to change it and to use its building blocks in their own setups. For example, the Dev Knowledgebase runs as a stand-alone MCP server in any MCP client. See `docs/get-started/existing-setups.md`.
+
 ## Hosts
 
 The shipped units and the installed Shopware project work with Claude Code, Codex, Cursor and GitHub Copilot. The root tooling in `.claude/` is for Claude Code only.

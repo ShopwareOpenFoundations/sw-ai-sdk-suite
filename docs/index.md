@@ -63,6 +63,9 @@ While they work, the agents look up Shopware behaviour in the
 - **[Get started](get-started/index.md):** install in one command, then take
   [your first feature](get-started/your-first-feature.md) from briefing to wiki
   page.
+- **[Your existing setup](get-started/existing-setups.md):** how the SDK fits
+  into the AI setup and project you already have, and how to adapt it as a
+  boilerplate.
 - **[Install & maintain](setup/index.md):** prerequisites, update, uninstall,
   troubleshooting.
 - **[Components](components/index.md):** what each of the four components does.

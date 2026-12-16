@@ -4,7 +4,7 @@ The SDK guides: a Jekyll site with the [Just the Docs](https://just-the-docs.com
 
 | Folder | Pages |
 | --- | --- |
-| `get-started/` | Quick start, your first feature, joining a project |
+| `get-started/` | Quick start, your first feature, joining a project, your existing setup |
 | `setup/` | Installation & setup, update, uninstallation, troubleshooting |
 | `components/` | One page per component: Agentic Harness, Dev Knowledgebase, Specs Editor, Tender Discovery Tool |
 | `reference/` | Installer CLI, glossary, security |

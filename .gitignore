@@ -3,6 +3,10 @@
 /shopware-project/
 /shopware-project-*/
 
+# Clones of external repositories we contribute to (e.g. shopwareLabs/ai-coding-tools).
+# Each holds its own git repository. Never committed.
+/external/
+
 # Dependencies
 node_modules/
 
