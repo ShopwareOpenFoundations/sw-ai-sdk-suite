@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 720" width="1190" height="720" role="img" aria-labelledby="title-what-it-writes">
+<title id="title-what-it-writes">What the installer writes into the repository, per coding agent</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1e1e1e"/></marker></defs>
+<rect x="0" y="0" width="1190" height="720" fill="#ffffff"/>
+<rect x="15" y="200" width="1160" height="500" rx="12" fill="none" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="27" y="687.3" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" xml:space="preserve">Your repository (default --scope project)</text>
+<rect x="345" y="30" width="500" height="110" rx="10" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<text x="595" y="70.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" font-weight="bold" xml:space="preserve">npm package</text>
+<text x="595" y="90.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">13 skills (11 sw-* and the 2 editors), 8 sub-agents</text>
+<text x="595" y="110.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" xml:space="preserve">Codex and Copilot adapters, project files</text>
+<rect x="30" y="240" width="270" height="180" rx="10" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<text x="42" y="285.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Claude Code</text>
+<text x="42" y="305.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.claude/skills/</text>
+<text x="42" y="325.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.claude/agents/</text>
+<text x="42" y="345.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.mcp.json</text>
+<text x="42" y="365.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.claude/settings.json</text>
+<text x="42" y="385.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.claude/hooks/</text>
+<rect x="320" y="240" width="270" height="180" rx="10" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<text x="332" y="285.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Codex</text>
+<text x="332" y="305.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.agents/skills/</text>
+<text x="332" y="325.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.codex/agents/*.toml</text>
+<text x="332" y="345.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.codex/config.toml</text>
+<text x="332" y="365.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.codex/hooks.json</text>
+<text x="332" y="385.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.codex/hooks/</text>
+<rect x="610" y="240" width="270" height="180" rx="10" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<text x="622" y="295.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">GitHub Copilot</text>
+<text x="622" y="315.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.github/skills/</text>
+<text x="622" y="335.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.github/agents/*.agent.md</text>
+<text x="622" y="355.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.mcp.json</text>
+<text x="622" y="375.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.vscode/mcp.json</text>
+<rect x="900" y="240" width="260" height="180" rx="10" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<text x="912" y="295.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Cursor</text>
+<text x="912" y="315.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">reads Claude's skills</text>
+<text x="912" y="335.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">and sub-agents</text>
+<text x="912" y="355.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.cursor/mcp.json</text>
+<text x="912" y="375.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">.cursor/rules/ (no AGENTS.md)</text>
+<rect x="30" y="460" width="1130" height="190" rx="10" fill="#e9ecef" stroke="#1e1e1e" stroke-width="2"/>
+<text x="42" y="520.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" font-weight="bold" xml:space="preserve">Shared project files</text>
+<text x="42" y="540.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">router block inside a managed fence, in the entry file each agent already reads:</text>
+<text x="42" y="560.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">AGENTS.md, CLAUDE.md or .github/copilot-instructions.md</text>
+<text x="42" y="580.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">lock and target agents, committed: .agents/sw-agentic-harness.lock</text>
+<text x="42" y="600.2" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="start" xml:space="preserve">tool state, never committed: var/.sw-agentic-harness/ (Shopware already ignores /var/*)</text>
+<line x1="595" y1="140" x2="165" y2="240" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="595" y1="140" x2="455" y2="240" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="595" y1="140" x2="745" y2="240" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="595" y1="140" x2="1030" y2="240" stroke="#1e1e1e" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>

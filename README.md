@@ -43,7 +43,25 @@ The checkout root is the AH development root: start every harness, KB-factory an
 - `.mcp.json` — the knowledge-base server on this tree's bundle (`sw-dev-kb-factory/dist/server.js`, build it first with `npm run build` in the unit).
 - `fixtures/shopware-project/` — test inputs, copied into a new project by the init script.
 - `tests/harness/` — agent-session tests of the harness as a whole; run by hand.
-- `specs/` — the public harness decision log. `docs/` — SDK guides (they come later).
+- `specs/`: the public harness decision log.
+- `docs/`: the SDK guides, a Jekyll site published by GitHub Pages; see `docs/README.md`.
+
+## Install into a Shopware project
+
+From the project root, for Claude Code, Codex, GitHub Copilot and Cursor:
+
+```bash
+npx -y @shopware-ag/sw-agentic-harness@latest install
+```
+
+For Claude Code, the harness also comes as the plugin `sw` from the marketplace `shopwareopenfoundations-sw-ecosystem`:
+
+```text
+/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
+/plugin install sw@shopwareopenfoundations-sw-ecosystem
+```
+
+The plugin needs a one-time project step for the MCP servers, permission rules and router block. See `docs/setup/installation.md` and `sw-agentic-harness/README.md`, section Distribution.
 
 ## Hosts
 
