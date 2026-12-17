@@ -57,9 +57,24 @@ belongs to Claude Code: remove it there, with the scope you installed it at,
 and drop the marketplace if you no longer need it.
 
 ```bash
+claude plugin uninstall sw@shopware-ai-coding-tools --scope project
+claude plugin marketplace remove shopware-ai-coding-tools
+```
+
+### Moving from the old marketplace
+
+Earlier releases came from the marketplace `shopwareopenfoundations-sw-ecosystem`.
+Move to `shopware-ai-coding-tools` at the scope you installed at:
+
+```bash
 claude plugin uninstall sw@shopwareopenfoundations-sw-ecosystem --scope project
 claude plugin marketplace remove shopwareopenfoundations-sw-ecosystem
+claude plugin marketplace add shopwareLabs/ai-coding-tools
+claude plugin install sw@shopware-ai-coding-tools --scope project
 ```
+
+Use `--scope user` for a user-scope install.
+A project-scope install changes the committed `.claude/settings.json`.
 
 ## What it removes and what it keeps
 

@@ -54,11 +54,11 @@ From the project root, for Claude Code, Codex, GitHub Copilot and Cursor:
 npx -y @shopware-ag/sw-agentic-harness@latest install
 ```
 
-For Claude Code, the harness also comes as the plugin `sw` from the marketplace `shopwareopenfoundations-sw-ecosystem`:
+For Claude Code, the harness also comes as the plugin `sw` from the marketplace `shopware-ai-coding-tools`:
 
 ```text
-/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
-/plugin install sw@shopwareopenfoundations-sw-ecosystem
+/plugin marketplace add shopwareLabs/ai-coding-tools
+/plugin install sw@shopware-ai-coding-tools
 ```
 
 The plugin needs a one-time project step for the MCP servers, permission rules and router block. See `docs/setup/installation.md` and `sw-agentic-harness/README.md`, section Distribution.

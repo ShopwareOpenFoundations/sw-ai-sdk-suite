@@ -78,7 +78,9 @@ scripts/ test/         generators, checks, tests
 published tarball, and never run on a user's machine.
 
 `claude plugin validate <dir> --strict` resolves a directory to one manifest
-and returns `contents: []` on its own, so run it against all four explicit
-targets — `.claude-plugin/plugin.json`, `../.claude-plugin/marketplace.json`,
-`skills`, `agents` — and against the plugin directory too
-(`claude plugin validate --strict .`).
+and returns `contents: []` on its own, so run it against the three explicit
+targets — `.claude-plugin/plugin.json`, `skills`, `agents` — and against the
+plugin directory too (`claude plugin validate --strict .`).
+Validate the retired marketplace without `--strict`
+(`claude plugin validate ../.claude-plugin/marketplace.json`).
+It has no plugins, and `--strict` fails on that warning.

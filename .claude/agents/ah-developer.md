@@ -69,7 +69,7 @@ Every change must pass the ten checks listed in `.claude/skills/ah-pr-review/SKI
 5. **Verify** from inside the unit directory, in this order, and fix before continuing:
    - Frontmatter parses as YAML; keys per *House rules*; `name` matches the directory or file name; every entry in `tools` / `allowed-tools` is a real tool name already used elsewhere in the harness or documented.
    - Every reference you wrote or moved resolves (`grep`).
-   - Plugin: `npm run gen` (when agents or skills changed), `npm test`, `npm run gen:check`, `node scripts/check-pack.mjs`, then `claude plugin validate --strict` against each of `.claude-plugin/plugin.json`, `../.claude-plugin/marketplace.json`, `skills`, `agents` — four targets, one command each; report it as skipped if the `claude` CLI is absent.
+   - Plugin: `npm run gen` (when agents or skills changed), `npm test`, `npm run gen:check`, `node scripts/check-pack.mjs`, then `claude plugin validate --strict` against each of `.claude-plugin/plugin.json`, `skills`, `agents` — three targets, one command each — and `claude plugin validate ../.claude-plugin/marketplace.json` without `--strict` (retired marketplace, no plugins); report it as skipped if the `claude` CLI is absent.
    - KB factory: `npm run typecheck`, `npm run typecheck:ingest` when `ingest/` changed, `npm test` (rebuilds `dist/` and runs the suite).
    - Green means zero failures, not "mostly passing".
    - Self-review `git diff -- <your files>` from the repository root against the ah-pr-review checks.

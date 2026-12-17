@@ -63,17 +63,17 @@ Two channels carry the same skills and sub-agents.
 | npm installer | Claude Code, Codex, Copilot, Cursor | `npx -y @shopware-ag/sw-agentic-harness@latest install` (see Install) |
 | Claude Code marketplace plugin | Claude Code | the two commands below |
 
-The plugin is `sw`, from the marketplace
-`shopwareopenfoundations-sw-ecosystem`. Plugin skills read `/sw:sw-<skill>` and sub-agents `sw:sw-<agent>`; the bare `/sw-<skill>` works in both modes unless another command uses the name.
+The plugin is `sw`, from the marketplace `shopware-ai-coding-tools`
+(`shopwareLabs/ai-coding-tools`). Plugin skills read `/sw:sw-<skill>` and sub-agents `sw:sw-<agent>`; the bare `/sw-<skill>` works in both modes unless another command uses the name.
 
 Install:
 
 ```text
-/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
-/plugin install sw@shopwareopenfoundations-sw-ecosystem
+/plugin marketplace add shopwareLabs/ai-coding-tools
+/plugin install sw@shopware-ai-coding-tools
 ```
 
-- **Project scope (recommended):** `claude plugin install sw@shopwareopenfoundations-sw-ecosystem --scope project`
+- **Project scope (recommended):** `claude plugin install sw@shopware-ai-coding-tools --scope project`
   writes the entry into the committed `.claude/settings.json`. That turns the
   plugin on for your collaborators but does not download it: each one installs it
   once per clone.
@@ -623,14 +623,14 @@ npm run gen:check
 npm test                        # the full suite, zero dependencies
 node scripts/check-pack.mjs     # the tarball matches the files allow-list
 claude plugin validate .claude-plugin/plugin.json --strict
-claude plugin validate ../.claude-plugin/marketplace.json --strict
 claude plugin validate skills --strict
 claude plugin validate agents --strict
+claude plugin validate ../.claude-plugin/marketplace.json   # retired marketplace: no --strict, it has no plugins
 ```
 
 `claude plugin validate <dir>` resolves a directory to one manifest and returns
-`contents: []`, so it is not a sufficient gate on its own — hence the four
-explicit targets. Also run `claude plugin validate --strict .` for the plugin
+`contents: []`, so it is not a sufficient gate on its own — hence the explicit
+targets. Also run `claude plugin validate --strict .` for the plugin
 directory.
 
 `scripts/` is developer tooling, run by hand and by CI. It is not in the
@@ -644,9 +644,10 @@ Run `node scripts/check-pack.mjs` first to check the tarball.
 
 ### The plugin manifests
 
-`plugin.json`, `.claude-plugin/plugin.json` and the repository root's
-`.claude-plugin/marketplace.json` are the Claude Code plugin and its
-marketplace; CI keeps them valid and their versions equal to `package.json`.
+`plugin.json` and `.claude-plugin/plugin.json` are the Claude Code plugin
+manifests; CI keeps them valid and their versions equal to `package.json`.
+The repository root's `.claude-plugin/marketplace.json` is a retired marketplace;
+the plugin is listed in `shopwareLabs/ai-coding-tools`.
 
 ### Every `SKILL.md` is capped at 8 KB
 

@@ -104,11 +104,11 @@ to every developer of the project.
 ## Claude Code: the marketplace plugin
 
 For Claude Code, the skills and sub-agents also come as a plugin, `sw`, from
-the marketplace `shopwareopenfoundations-sw-ecosystem`. In Claude Code:
+the marketplace `shopware-ai-coding-tools` (`shopwareLabs/ai-coding-tools`). In Claude Code:
 
 ```text
-/plugin marketplace add ShopwareOpenFoundations/sw-ai-sdk-suite
-/plugin install sw@shopwareopenfoundations-sw-ecosystem
+/plugin marketplace add shopwareLabs/ai-coding-tools
+/plugin install sw@shopware-ai-coding-tools
 ```
 
 To turn it on for the whole team, install it at project scope from a shell.
@@ -116,7 +116,7 @@ That writes the entry into the committed `.claude/settings.json`; each
 colleague still installs the plugin once per clone.
 
 ```bash
-claude plugin install sw@shopwareopenfoundations-sw-ecosystem --scope project
+claude plugin install sw@shopware-ai-coding-tools --scope project
 ```
 
 The plugin carries the skills, the sub-agents and the research hook. It cannot
@@ -249,7 +249,7 @@ of the three is missing, the configuration is incomplete.
 ## Install for your user instead of the project
 
 `install`, `apply` and `plan` do not accept `--scope user`. For Claude Code,
-install the plugin at user scope instead (`/plugin install sw@shopwareopenfoundations-sw-ecosystem`); it still
+install the plugin at user scope instead (`/plugin install sw@shopware-ai-coding-tools`); it still
 needs the project step above in each Shopware project. Codex, Copilot and
 Cursor install per project. `uninstall --scope user` removes a user-level
 install made by an earlier release.
