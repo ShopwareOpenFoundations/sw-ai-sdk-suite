@@ -5,14 +5,10 @@
     "url": "https://github.com/ShopwareOpenFoundations"
   },
   "metadata": {
-    "description": "Shopware Ecosystem Marketplace",
-    "version": "0.1.21"
+    "description": "Retired. The plugin sw moved to the marketplace shopware-ai-coding-tools (shopwareLabs/ai-coding-tools)."
   },
-  "plugins": [
-    {
-      "name": "sw",
-      "source": "./sw-agentic-harness",
-      "description": "Shopware 6 agentic harness: sw-* skills and sub-agents for requirements, specs, implementation, verification and documentation, with an installer CLI that writes them into Claude Code, Codex, GitHub Copilot and Cursor. The knowledge-base MCP is a separate npm package; the Specs Editor and the Tender Discovery Tool ship inside this one."
-    }
-  ]
+  "plugins": [],
+  "renames": {
+    "sw": null
+  }
 }

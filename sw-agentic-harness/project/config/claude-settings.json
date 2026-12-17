@@ -22,8 +22,8 @@
   ],
   "pluginSwitch": [
     {
-      "id": "enabledPlugins.sw@shopwareopenfoundations-sw-ecosystem",
-      "pointer": "/enabledPlugins/sw@shopwareopenfoundations-sw-ecosystem",
+      "id": "enabledPlugins.sw@shopware-ai-coding-tools",
+      "pointer": "/enabledPlugins/sw@shopware-ai-coding-tools",
       "op": "set",
       "value": false
     }

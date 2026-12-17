@@ -10,7 +10,7 @@ import {
   LOCK, cleanup, exists, hostRepo, parse, readJson, readLock, readText, run, shopwareRepo,
 } from './helpers.mjs';
 
-const SWITCH = 'sw@shopwareopenfoundations-sw-ecosystem';
+const SWITCH = 'sw@shopware-ai-coding-tools';
 const PLUGIN_STEP = ['apply', '--yes', '--config-only', '--agent', 'claude-code'];
 const SKILL = '.claude/skills/sw-setup/SKILL.md';
 const HOOK = '.claude/hooks/sw-knowledge-routing.mjs';
@@ -162,7 +162,7 @@ test('--scope user on install, apply and plan exits 2 and names the plugin; unin
     for (const cmd of ['install', 'apply', 'plan']) {
       const r = run([cmd, '--yes', '--scope', 'user', '--agent', 'claude-code'], { env });
       assert.equal(r.code, 2, cmd);
-      assert.match(parse(r).error, /sw@shopwareopenfoundations-sw-ecosystem/);
+      assert.match(parse(r).error, /sw@shopware-ai-coding-tools/);
       assert.match(parse(r).error, /Codex, Copilot and Cursor install per project/);
     }
     assert.equal(exists(home, '.agents'), false);
@@ -248,5 +248,37 @@ test('uninstall after switching to plugin and back leaves no .claude/settings.js
     parse(run(['apply', '--yes', '--switch', '--agent', 'claude-code', '--root', root]));
     parse(run(['uninstall', '--yes', '--root', root]));
     assert.equal(exists(root, '.claude/settings.json'), false);
+  } finally { cleanup(root); }
+});
+
+test('a project locked on the old plugin id keeps its old key, gets the new one, and uninstall removes what is left', () => {
+  const OLD = 'sw@shopwareopenfoundations-sw-ecosystem';
+  const SETTINGS = '.claude/settings.json';
+  const root = shopwareRepo({ dirs: ['.claude'] });
+  try {
+    full(root);
+    const lock = readLock(root);
+    for (const e of lock.json_pointers) {
+      if (e.file === SETTINGS && e.pointer === `/enabledPlugins/${SWITCH}`) e.pointer = `/enabledPlugins/${OLD}`;
+    }
+    writeFileSync(join(root, LOCK), JSON.stringify(lock));
+    const settings = readJson(root, SETTINGS);
+    settings.enabledPlugins = { [OLD]: false };
+    writeFileSync(join(root, SETTINGS), JSON.stringify(settings));
+
+    const first = full(root);
+    assert.equal(first.ok, true);
+    assert.deepEqual(readJson(root, SETTINGS).enabledPlugins, { [OLD]: false, [SWITCH]: false });
+
+    const again = readJson(root, SETTINGS);
+    delete again.enabledPlugins[OLD];
+    writeFileSync(join(root, SETTINGS), JSON.stringify(again));
+    assert.equal(full(root).ok, true);
+    assert.deepEqual(readJson(root, SETTINGS).enabledPlugins, { [SWITCH]: false });
+
+    const gone = run(['uninstall', '--yes', '--root', root]);
+    assert.equal(gone.code, 0);
+    assert.deepEqual(parse(gone).missing.map((m) => m.target), [SETTINGS]);
+    assert.equal(readJson(root, SETTINGS).enabledPlugins?.[SWITCH], undefined);
   } finally { cleanup(root); }
 });

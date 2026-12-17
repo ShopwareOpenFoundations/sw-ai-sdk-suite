@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { CONTENT_VERSION, PKG_ROOT, PKG_VERSION, SUPPORTED_CONTENT, agents, shippedBytes, skills } from '../lib/content.mjs';
 import { walk } from '../lib/fsx.mjs';
 import { splitFrontmatter, parseFrontmatter } from '../scripts/frontmatter.mjs';
@@ -147,9 +147,6 @@ test('the version agrees across every manifest', () => {
   const read = (p) => JSON.parse(readFileSync(join(PKG_ROOT, p), 'utf8'));
   assert.equal(read('plugin.json').version, PKG_VERSION);
   assert.equal(read('.claude-plugin/plugin.json').version, PKG_VERSION);
-  const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
-  assert.equal(market.plugins[0].name, read('plugin.json').name);
-  assert.equal(market.plugins[0].source, './' + basename(PKG_ROOT));
 });
 
 const NAMES_PARAGRAPH = '> **Names.** Sub-agents and skills are named here without a prefix. When the host lists them with a plugin prefix (`<plugin>:<name>`), call the listed name. Name not found → retry once with the listed name that ends in `:<name>`.';
@@ -172,28 +169,24 @@ test('every skill but sw-setup stops without the lock and names sw-setup', () =>
   }
 });
 
-test('the marketplace version and the plugin switch agree with the package', () => {
+test('the author and the icon agree with the package', () => {
   const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
   const plugin = JSON.parse(readFileSync(join(PKG_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.equal(market.metadata.version, PKG_VERSION);
   assert.equal(market.owner.name, 'shopware AG');
   assert.equal(plugin.author.name, 'shopware AG');
   assert.equal(JSON.parse(readFileSync(join(PKG_ROOT, 'plugin.json'), 'utf8')).author.name, 'shopware AG');
-  assert.equal(market.plugins[0].description, plugin.description);
   assert.equal(plugin.icon, './assets/icon.png');
   assert.ok(existsSync(join(PKG_ROOT, 'assets', 'icon.png')), 'the icon is missing');
 });
 
-test('the plugin switch names <plugin>@<marketplace>', (t) => {
+test('the plugin switch names sw@shopware-ai-coding-tools; the root marketplace is retired', () => {
   const market = JSON.parse(readFileSync(join(PKG_ROOT, '..', '.claude-plugin', 'marketplace.json'), 'utf8'));
-  const plugin = JSON.parse(readFileSync(join(PKG_ROOT, '.claude-plugin', 'plugin.json'), 'utf8'));
   const settings = JSON.parse(readFileSync(join(PKG_ROOT, 'project', 'config', 'claude-settings.json'), 'utf8'));
-  if (settings.pluginSwitch === undefined) {
-    t.skip('project/config/claude-settings.json has no pluginSwitch key yet (the installer change adds it)');
-    return;
-  }
-  const key = `${plugin.name}@${market.name}`;
-  assert.ok(JSON.stringify(settings.pluginSwitch).includes(key), `pluginSwitch does not name ${key}`);
+  assert.equal(settings.pluginSwitch.length, 1);
+  assert.equal(settings.pluginSwitch[0].pointer, '/enabledPlugins/sw@shopware-ai-coding-tools');
+  assert.equal(settings.pluginSwitch[0].value, false);
+  assert.equal(market.plugins.length, 0);
+  assert.equal(market.renames.sw, null);
 });
 
 test('the package holds no mcp.json or .mcp.json; the installer writes the MCP entries', () => {

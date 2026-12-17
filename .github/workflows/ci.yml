@@ -67,8 +67,8 @@ jobs:
         run: claude plugin validate .claude-plugin/plugin.json --strict
       - name: Validate the plugin directory
         run: claude plugin validate sw-agentic-harness --strict
-      - name: Validate the marketplace manifest (repository root)
-        run: claude plugin validate .claude-plugin/marketplace.json --strict
+      - name: Validate the retired marketplace manifest (repository root, without --strict)
+        run: claude plugin validate .claude-plugin/marketplace.json
       - name: Root plugin.json is valid JSON and Agent Plugins 1.0
         working-directory: sw-agentic-harness
         run: |

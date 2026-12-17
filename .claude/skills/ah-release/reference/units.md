@@ -7,10 +7,10 @@ One row per unit. Folders are relative to this repository's root; version-file p
 - **Folder:** `sw-agentic-harness`
 - **Tag prefix:** `harness` (tag `harness-v<x.y.z>`)
 - **Package:** `@shopware-ag/sw-agentic-harness`
-- **Version files:** `package.json`, `plugin.json`, `.claude-plugin/plugin.json`, `../.claude-plugin/marketplace.json` (the repository-root file, `metadata.version`, asserted by `test/content.test.mjs`)
+- **Version files:** `package.json`, `plugin.json`, `.claude-plugin/plugin.json`
 - **Self-pins:** `@shopware-ag/sw-agentic-harness@<version>` occurrences across `skills/**/*.md`, the editors' skills included
 - **Generator:** `npm run gen` regenerates the adapters, the router hook script and the Cursor rule; none embeds the version, so the bump needs no regeneration
-- **Version check:** `npm run gen:check` (proves the generated files match their sources) and `node --test test/content.test.mjs` (asserts `plugin.json`, `.claude-plugin/plugin.json` and `../.claude-plugin/marketplace.json` agree with `package.json`)
+- **Version check:** `npm run gen:check` (proves the generated files match their sources) and `node --test test/content.test.mjs` (asserts `plugin.json` and `.claude-plugin/plugin.json` agree with `package.json`)
 - **No `check-version.mjs` exists here**, and the tests enforce the skill pins; the grep in step 3c is how they are updated
 - **Contains:** `sw-specs-editor/` and `sw-tender-discovery-tool/`, released with this unit under `harness-v*`; their folders have no `package.json`, tag, version, CHANGELOG or README of their own; their history is in the harness `CHANGELOG.md`, "Editor history"
 - **Cross-pins it owns:** the KB pin in `project/config/mcp-servers.json` (`@shopware-ag/sw-dev-knowledge-base-mcp@<x.y.z>`, in `package` and `args`). In step 1, take the newest `kb-v*` tag's version and run `npm view @shopware-ag/sw-dev-knowledge-base-mcp@<version> version`; no match → the harness is **blocked** ("push kb-v<version> and let it publish first") and never offered. In step 3a, write that checked version into the pin.

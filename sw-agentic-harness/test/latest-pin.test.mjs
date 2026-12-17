@@ -100,7 +100,7 @@ test('sw-setup drives the CLI through the pin and never grants the update comman
   assert.ok(!grants.includes('<available>'), 'the update command is not pre-granted: the user\'s yes is the consent');
   const rows = readFileSync(join(dir, 'reference', 'rows.md'), 'utf8');
   assert.match(rows, UPDATE_LINE, 'the installer-mode update fix is gone');
-  assert.match(rows, /claude plugin update sw@shopwareopenfoundations-sw-ecosystem/);
+  assert.match(rows, /claude plugin update sw@shopware-ai-coding-tools/);
   assert.ok(rows.includes(`npx -y ${SPEC} apply --yes --config-only --agent claude-code --json`));
   assert.ok(rows.includes(`npx -y ${SPEC} uninstall --scope user --yes --json`));
 });

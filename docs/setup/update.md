@@ -68,7 +68,7 @@ If Claude Code takes the harness from the plugin, update the plugin, then
 re-run the project step so the configuration matches:
 
 ```bash
-claude plugin update sw@shopwareopenfoundations-sw-ecosystem
+claude plugin update sw@shopware-ai-coding-tools
 npx -y @shopware-ag/sw-agentic-harness@latest apply --yes --config-only --agent claude-code
 ```
 

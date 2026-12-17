@@ -7,6 +7,13 @@ release.
 
 ## [Unreleased]
 
+### Changed
+
+- The Claude Code plugin moves to the marketplace `shopware-ai-coding-tools` (`shopwareLabs/ai-coding-tools`): install `sw@shopware-ai-coding-tools`. The plugin switch in `.claude/settings.json` names the new id.
+- The marketplace `shopwareopenfoundations-sw-ecosystem` is retired: no plugins, `sw` renamed to `null`.
+- Migration: uninstall `sw@shopwareopenfoundations-sw-ecosystem` at its scope, run `claude plugin marketplace remove shopwareopenfoundations-sw-ecosystem`, run `claude plugin marketplace add shopwareLabs/ai-coding-tools`, install `sw@shopware-ai-coding-tools` at the same scope. See `docs/setup/uninstallation.md`, section "Moving from the old marketplace".
+- Projects set up by the installer keep their old `false` plugin-switch key until `uninstall` removes it.
+
 ## [0.1.21] - 2026-12-15
 
 ### Added
