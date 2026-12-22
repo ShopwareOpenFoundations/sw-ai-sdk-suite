@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 // The storefront as the project publishes it: APP_URL from .env.local, else .env.
-function storefront(root) {
+export function storefront(root) {
     if (process.env.STOREFRONT_URL) return process.env.STOREFRONT_URL;
     for (const f of ['.env.local', '.env']) {
         const p = join(root, f);

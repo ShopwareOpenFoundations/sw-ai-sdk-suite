@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "bash ../../../scripts/init-shopware-project.sh",
     "test": "node --test --test-concurrency=1 --test-reporter=spec 00-install.test.mjs",
     "test:stages": "node --test --test-concurrency=1 --test-reporter=spec 0[1-5]-*.test.mjs",
     "test:stage": "node --test --test-concurrency=1 --test-reporter=spec",

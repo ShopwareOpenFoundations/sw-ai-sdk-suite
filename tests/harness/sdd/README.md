@@ -30,23 +30,21 @@ The test feature is `fixtures/brief-free-shipping-note.md` (ticket `SDD-1`): a f
 ## Run
 
 Like the other checks in `tests/harness/`, the suite runs by hand, never in CI: every agentic run costs money and needs a logged-in host.
-It runs against a Shopware project with the SDK installed: `shopware-project/` by default (`scripts/init-shopware-project.sh`),
-or any other project through `SDD_ROOT`. The repository root is refused. PHP runs in the project's Docker `web` service when its
-compose file has one, else on the host (the `init-shopware-project.sh` layout, with the shop started by `symfony server:start`).
+It runs in place, on the repository's own `shopware-project/`, created once by `npm run setup` (`scripts/init-shopware-project.sh`).
+PHP runs on the host and the database in Docker; start the shop before an agentic run.
 
 ```sh
 cd tests/harness/sdd
+npm run setup                                                 # once: shopware-project/ with the SDK installed
+(cd ../../../shopware-project && symfony server:start -d --port=8000)
 npm test                                                      # layer 0, both agents, free
-FREEZE=1 npm run test:stage 01-design-requirements.test.mjs   # once per stage, in order: freezes fixtures/<project>/SDD-1/after-0N
-AGENT=codex npm test                                          # layer 0 for Codex only
-AGENT=claude npm run test:stages                              # the five stages on the frozen inputs
-AGENT=codex npm run test:stage 03-implement.test.mjs
-SDD_ROOT=/path/to/project npm run e2e                         # the whole chain on another project
+AGENT=claude npm run test:stages                              # the five stages on the committed frozen inputs
+AGENT=codex npm run test:stage 03-implement.test.mjs          # one stage
+FREEZE=1 npm run e2e                                          # the whole chain; a green run refreshes fixtures/SDD-1/
 ```
 
 | Variable | Effect |
 | --- | --- |
-| `SDD_ROOT` | the Shopware project to run against (default `<repo>/shopware-project`) |
 | `AGENT` | `claude` (default) or `codex` |
 | `MODEL` | model override passed to the agent (`--model` / `-m`) |
 | `BUDGET_USD` | per-run budget cap for Claude (default per stage in `lib/stages.mjs`) |
@@ -54,20 +52,19 @@ SDD_ROOT=/path/to/project npm run e2e                         # the whole chain 
 | `FREEZE=1` | store each green stage's output as the next stage's fixture |
 | `REPORT=0` | write no report |
 
-Preconditions are checked first and fail with the fix to run: SDK installed for the agent, `vendor/`, the project wiki, and the
-Docker `web` (or `database`) container up. Codex trusts the project for each run only (`-c projects."<dir>".trust_level`),
-nothing is written to `~/.codex/config.toml`.
+Preconditions are checked first and fail with the fix to run: SDK installed for the agent, `vendor/`, the project wiki, the
+database container and the storefront up. Codex trusts the project for each run only (`-c projects."<dir>".trust_level`),
+nothing is written to `~/.codex/config.toml`. A project with a Docker `web` service runs PHP there instead.
 
 ## Reports and logs
 
 Each finished stage or chain run writes `tests/harness/reports/<date>-sdd-<agent>-<stage|chain>.md`: result per stage, the open
 question rounds, cost (Claude: `total_cost_usd`, the API list-price equivalent, not what a subscription login pays) or tokens
 (Codex), duration. Reports hold no session ids, absolute paths or raw streams; the raw streams stay in `.runs/<timestamp>/`,
-which is not committed. Frozen fixtures are per project (`fixtures/<project folder>/`) and not committed either.
+which is not committed. The frozen inputs in `fixtures/SDD-1/after-0N/` are committed.
 
 ## Known limits
 
 - A model is not deterministic: a stage that passes once can fail on the next run. Run a stage several times before calling it broken or fixed.
 - Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions.
 - Codex JSONL names no sub-agent role: the parser reads it from the sub-agent's session rollout under `~/.codex/sessions/`.
-- The host PHP layout (no Docker `web` service) is implemented but not yet run end to end.

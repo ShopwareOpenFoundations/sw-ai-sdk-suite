@@ -1,7 +1,7 @@
 // Environment preconditions. A failure here is an environment problem, not a flow defect.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { dockerWeb, sh } from './shopware.mjs';
+import { dockerWeb, sh, storefront } from './shopware.mjs';
 
 const FILES = [
     ['harness lock', '.agents/sw-agentic-harness.lock', 'run sw-setup'],
@@ -16,7 +16,11 @@ export function preflight(root, agentName = 'claude', { docker = true } = {}) {
     if (docker) {
         const service = dockerWeb(root) ? 'web' : 'database';
         const { code } = sh(root, 'docker', ['compose', 'exec', '-T', service, 'true'], { allowFail: true, timeoutMs: 30_000 });
-        if (code !== 0) out.push('docker: ' + service + ' container not running: run docker compose up -d');
+        if (code !== 0) out.push('docker: ' + service + ' container not running: run docker compose up -d in shopware-project/');
+        if (service === 'database') {
+            const { out: http } = sh(root, 'curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '10', storefront(root)], { allowFail: true, timeoutMs: 20_000 });
+            if (!/^[23]/.test(http.trim())) out.push('storefront not answering at ' + storefront(root) + ': run symfony server:start -d --port=8000 in shopware-project/');
+        }
     }
     return out;
 }

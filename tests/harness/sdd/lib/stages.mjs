@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flow, logDir, selectedAgent } from './agents.mjs';
 import { acIds, metaTable } from './markdown.mjs';
@@ -12,22 +12,21 @@ import { consoleCmd, phpunit, pluginDirs, pluginInfo, pluginState, productPageHt
 import { writeReport } from './report.mjs';
 import { outside, snapshot } from './workspace.mjs';
 
-// The suite lives in tests/harness/sdd of the SDK repository and runs against a Shopware project:
-// shopware-project/ (scripts/init-shopware-project.sh) by default, or SDD_ROOT.
+// The suite lives in tests/harness/sdd and runs in place, on this repository's own shopware-project/
+// (npm run setup, which calls scripts/init-shopware-project.sh), like any other test suite of the repository.
 export const SUITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO = resolve(SUITE, '../../..');
-export const ROOT = resolve(process.env.SDD_ROOT ?? join(REPO, 'shopware-project'));
-if (ROOT === REPO) throw new Error('The repository root is refused as a project: run against shopware-project/ or set SDD_ROOT.');
+export const ROOT = join(REPO, 'shopware-project');
 if (!existsSync(join(ROOT, '.agents/sw-agentic-harness.lock'))) {
-    throw new Error('No Shopware project with the harness at ' + ROOT + ': create one with scripts/init-shopware-project.sh, or set SDD_ROOT=/path/to/shopware-project (SDK installed by ah-rewire).');
+    throw new Error('shopware-project/ with the SDK installed is missing: run npm run setup in tests/harness/sdd first.');
 }
 export const FEATURE = 'SDD-1';
 export const SDD_SKILLS = ['sw-design-requirements', 'sw-design-solution', 'sw-implement-feature', 'sw-verify-feature', 'sw-document-feature'];
 // Everything a stage may touch; snapshotted before and restored after every run.
 export const WATCH = ['specs', 'docs/project-wiki', 'custom/static-plugins', 'custom/plugins', 'tests/acceptance', 'composer.json', 'composer.lock'];
 export const UNATTENDED = 'Run unattended: ask no questions and never wait for an answer; record any gap as an open question.';
-// Frozen inputs are per project: a spec carries that project's own decisions (ADRs, plugin folder, guidelines).
-const FIXTURES = join(SUITE, 'fixtures', basename(ROOT), FEATURE);
+// Frozen inputs: the output of a green chain run on shopware-project/, committed, so every stage starts from the same files.
+const FIXTURES = join(SUITE, 'fixtures', FEATURE);
 const BRIEF = join(SUITE, 'fixtures/brief-free-shipping-note.md');
 const NOTE = ['Free shipping on orders over 50 EUR', 'Kostenloser Versand ab 50 EUR Bestellwert'];
 const JUNK = [/test-results\//, /playwright-report\//, /\.phpunit/, /\.cache\//];
