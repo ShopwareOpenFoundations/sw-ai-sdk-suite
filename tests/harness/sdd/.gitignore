@@ -1,0 +1,4 @@
+# Run logs
+.runs/
+# Frozen inputs are per local project (fixtures/<project folder>/SDD-1/): regenerate them with FREEZE=1
+fixtures/*/
