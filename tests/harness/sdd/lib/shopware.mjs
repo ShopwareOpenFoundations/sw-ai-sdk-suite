@@ -14,13 +14,20 @@ export function storefront(root) {
     return 'http://127.0.0.1:8000';
 }
 
-export function sh(root, cmd, args, { allowFail = false, timeoutMs = 20 * 60_000 } = {}) {
+export function sh(root, cmd, args, { allowFail = false, timeoutMs = 20 * 60_000, env = {} } = {}) {
     try {
-        return { code: 0, out: execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }) };
+        return { code: 0, out: execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } }) };
     } catch (e) {
         if (!allowFail) throw new Error(`${cmd} ${args.join(' ')} failed:\n${e.stdout ?? ''}${e.stderr ?? ''}`);
         return { code: e.status ?? 1, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
     }
+}
+
+// KEY=value pairs of the project's .env.local.
+function dotenvLocal(root) {
+    const p = join(root, '.env.local');
+    if (!existsSync(p)) return {};
+    return Object.fromEntries([...readFileSync(p, 'utf8').matchAll(/^([A-Z0-9_]+)=["']?([^"'\n]*)["']?$/gm)].map((m) => [m[1], m[2]]));
 }
 
 // True when the project's compose file has a `web` service that runs PHP.
@@ -58,7 +65,8 @@ export function pluginState(root, name) {
 export function phpunit(root, dir) {
     const cfg = ['phpunit.xml.dist', 'phpunit.xml'].map((f) => join(dir, f)).find((f) => existsSync(join(root, f)));
     if (!cfg) return { code: 1, out: `no phpunit config in ${dir}` };
-    return web(root, ['php', 'vendor/bin/phpunit', '-c', cfg, '--no-progress'], { allowFail: true, timeoutMs: 30 * 60_000 });
+    // On the host, PHPUnit reads only .env: the project's own .env.local (DATABASE_URL, APP_URL) is passed as environment.
+    return web(root, ['php', 'vendor/bin/phpunit', '-c', cfg, '--no-progress'], { allowFail: true, timeoutMs: 30 * 60_000, env: dockerWeb(root) ? {} : dotenvLocal(root) });
 }
 
 // The storefront HTML of one product detail page, fetched over HTTP like a visitor would.

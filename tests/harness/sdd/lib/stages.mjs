@@ -78,7 +78,8 @@ async function runSkill(t, agent, stage, state) {
 // This is how a user resumes the skill ("1A 2A"), made deterministic.
 export function openQuestions(text) {
     const s = text.split(/^## \d+\. Open Questions\s*$/m)[1]?.split(/^## /m)[0] ?? '';
-    return [...s.matchAll(/^\*\*(Q-\d+)\*\*([\s\S]*?)(?=^\*\*Q-\d+\*\*|(?![\s\S]))/gm)].map((m) => {
+    // An answered question may stay in the section: it carries [x] on one option or an own-answer line "- [x] ✎ text".
+    return [...s.matchAll(/^\*\*(Q-\d+)\*\*([\s\S]*?)(?=^\*\*Q-\d+\*\*|(?![\s\S]))/gm)].filter((m) => !/^- \[x\]/im.test(m[2])).map((m) => {
         const opts = [...m[2].matchAll(/^- \[ \] ([A-Z]):(.*)$/gm)];
         const rec = opts.find((o) => /\(recommended\)/i.test(o[2]));
         return { id: m[1], answer: (rec ?? opts[0])?.[1] ?? null, line: m[2].trim().split('\n')[0] };
@@ -105,7 +106,7 @@ async function resume(check, ctx, stage, kind, path, firstCost) {
         round++;
         const answers = qs.map((q) => q.id + ': ' + q.answer).join(', ');
         ctx.t.diagnostic('round ' + round + ' answers ' + answers);
-        const tr = await ctx.agent.run({ skill: stage.skill, args: path + ' Answers to the open questions: ' + answers + '. ' + UNATTENDED, cwd: ROOT, logDir: ctx.state.logDir, timeoutMs: stage.timeoutMin * 60_000, budgetUsd: Number(process.env.BUDGET_USD ?? stage.budgetUsd), tag: '-round' + round });
+        const tr = await ctx.agent.run({ skill: stage.skill, args: path + ' Answers to the open questions: ' + answers + '. Proposed ADRs: accept. ' + UNATTENDED, cwd: ROOT, logDir: ctx.state.logDir, timeoutMs: stage.timeoutMin * 60_000, budgetUsd: Number(process.env.BUDGET_USD ?? stage.budgetUsd), tag: '-round' + round });
         cost += tr.costUsd ?? 0;
         ctx.state.cost = (ctx.state.cost ?? 0) + (tr.costUsd ?? 0);
         ctx.state.tokens = (ctx.state.tokens ?? 0) + (tr.tokens ?? 0);

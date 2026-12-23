@@ -7,11 +7,18 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AGENTS } from './lib/agents.mjs';
 import { mcpClient } from './lib/mcp.mjs';
-import { ROOT, SDD_SKILLS } from './lib/stages.mjs';
+import { REPO, ROOT, SDD_SKILLS } from './lib/stages.mjs';
 
 const KB = 'ShopwareDevKnowledgeBase';
 const lock = JSON.parse(readFileSync(join(ROOT, '.agents/sw-agentic-harness.lock'), 'utf8'));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+// ah-rewire rewrites installed files so they run the repository's unit folders instead of the npm packages.
+// Such a copy differs from the lock by design: it carries the override note or a `node <unit>/<cli>` call.
+const WIRING = join(REPO, '.claude/skills/ah-rewire/reference/wiring.json');
+const wiring = existsSync(WIRING) ? JSON.parse(readFileSync(WIRING, 'utf8')) : null;
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+const rewired = (text) => Boolean(wiring) && ((wiring.overrideNote && text.includes(wiring.overrideNote)) ||
+    Object.values(wiring.units ?? {}).some((u) => u.cli && new RegExp('node \\S*' + esc(u.path) + '/' + esc(u.cli)).test(text)));
 const names = (dir, ext) => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)) : [];
 const skillFiles = (dir) => {
     const out = [];
@@ -66,8 +73,9 @@ for (const agent of installed) {
                 for (const f of files) {
                     const entry = lock.files?.[f];
                     if (!entry) { drift.push(f + ' (not in lock)'); continue; }
-                    const hash = 'sha256:' + createHash('sha256').update(readFileSync(join(ROOT, f))).digest('hex');
-                    if (entry.hash !== hash) drift.push(f + ' (changed)');
+                    const bytes = readFileSync(join(ROOT, f));
+                    const hash = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+                    if (entry.hash !== hash && !rewired(bytes.toString('utf8'))) drift.push(f + ' (changed)');
                 }
                 assert.deepEqual(drift, []);
             });

@@ -30,7 +30,9 @@ The test feature is `fixtures/brief-free-shipping-note.md` (ticket `SDD-1`): a f
 ## Run
 
 Like the other checks in `tests/harness/`, the suite runs by hand, never in CI: every agentic run costs money and needs a logged-in host.
-It runs in place, on the repository's own `shopware-project/`, created once by `npm run setup` (`scripts/init-shopware-project.sh`).
+It runs in place, on the repository's own `shopware-project/`, created once by `npm run setup`: `scripts/init-shopware-project.sh`,
+then `lib/setup-project.mjs`, which adds what a project in use has and a fresh shop lacks: the project wiki (as
+`sw-document-feature --setup` writes it), an accepted ADR on extension naming and the acceptance-test project (`fixtures/project/`).
 PHP runs on the host and the database in Docker; start the shop before an agentic run.
 
 ```sh
@@ -66,5 +68,7 @@ which is not committed. The frozen inputs in `fixtures/SDD-1/after-0N/` are comm
 ## Known limits
 
 - A model is not deterministic: a stage that passes once can fail on the next run. Run a stage several times before calling it broken or fixed.
-- Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions.
+- Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions, answered with the recommended option. A question that needs free text (a name, a URL) cannot be closed that way: such facts belong in the brief or in `fixtures/project/`.
+- Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: a headless run ends with the main turn, and a background sub-agent would be cut off.
+- Runs read the user's own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, as any session does: personal rules can change the artifacts.
 - Codex JSONL names no sub-agent role: the parser reads it from the sub-agent's session rollout under `~/.codex/sessions/`.

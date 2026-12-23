@@ -7,10 +7,10 @@ import { join } from 'node:path';
 
 const KB = 'ShopwareDevKnowledgeBase';
 
-function run(cmd, args, { cwd, logFile, timeoutMs }) {
+function run(cmd, args, { cwd, logFile, timeoutMs, env = {} }) {
     return new Promise((resolve) => {
         const log = createWriteStream(logFile);
-        const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+        const child = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } });
         let out = '';
         child.stdout.on('data', (d) => { out += d; log.write(d); });
         child.stderr.on('data', (d) => log.write(d));
@@ -42,7 +42,9 @@ const claude = {
             // Only the project's MCP servers, so the run does not depend on personal connectors.
             '--strict-mcp-config', '--mcp-config', join(cwd, '.mcp.json'),
             ...(process.env.MODEL ? ['--model', process.env.MODEL] : []),
-        ], { cwd, logFile, timeoutMs });
+        // Sub-agents run in the foreground: a headless run ends with the main turn, and a background
+        // sub-agent still at work (a QA writing tests, say) would be cut off with it.
+        ], { cwd, logFile, timeoutMs, env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' } });
         const events = jsonLines(out);
         const toolCalls = [];
         for (const e of events) {

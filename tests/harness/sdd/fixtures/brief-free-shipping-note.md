@@ -10,5 +10,8 @@ Il negozio vuole ricordare ai visitatori la soglia di spedizione gratuita dirett
 - Nessuna configurazione in amministrazione, nessuna regola sulla soglia: la nota è solo informativa e non cambia il calcolo delle spese di spedizione.
 - Non compare in carrello, checkout, email o documenti.
 - Vale anche per prodotti esauriti o non acquistabili.
+- Compare solo nella pagina di dettaglio del prodotto, non nei riquadri d'acquisto di pagine categoria, landing page o altri layout CMS.
+- Se il merchant svuota il testo in una lingua, in quella lingua la nota non compare; nessun testo di riserva.
+- Il negozio oggi è in inglese e tedesco (set di snippet en-GB e de-DE): la nota usa quei due testi. Il testo italiano è previsto per quando si aggiungerà l'italiano.
 
 Fuori scope: soglie diverse per canale o gruppo clienti, barra di avanzamento verso la soglia, calcolo reale della spedizione.
