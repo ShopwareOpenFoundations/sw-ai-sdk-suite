@@ -10,7 +10,7 @@
 | **Source PRD** | specs/SDD-1-free-shipping-note.md |
 | **Supersedes** | none |
 
-**Shopware:** `shopware/core` 6.7.17.1 (`composer.lock`; `vendor/shopware/core/composer.json` carries `v6.7.17.1`), KB `platform/dev/6.7`, guidelines `guidelines/6.7`.
+**Shopware:** `shopware/core` 6.7.17.1 (locked version in `composer.lock`), KB `platform/dev/6.7`, guidelines `guidelines/6.7`.
 **PHP runtime:** `compose.yaml` defines no PHP service (only `database`, `opensearch`; mailpit in `compose.override.yaml`), so `bin/console` and PHPUnit run on the host (PHP 8.4.1).
 **Plugin:** new, `custom/plugins/SddShopFreeShippingNote`, namespace `SddShop\FreeShippingNote\`, per the accepted ADR `docs/project-wiki/adr/2026-12-22-extension-naming-and-location.md`.
 
@@ -44,9 +44,9 @@ _Source: `sw-shopware-architect`'s report, verified in-agent per its evidence ru
 | Plugin template `src/Resources/views/storefront/component/buy-widget/buy-widget.html.twig` extends `@Storefront/storefront/component/buy-widget/buy-widget.html.twig` and appends the note after `{{ parent() }}` in block `buy_widget_price` | Twig `sw_extends`, block `buy_widget_price` | none | template blocks are template API; removals are deprecated first [rule: platform/guidelines/6.7/architecture-guidelines.md#public-api-and-annotations]. No availability condition wraps the block, so FR-3 holds | `vendor/shopware/storefront/Resources/views/storefront/component/buy-widget/buy-widget.html.twig:151-155`; per official docs: "To append instead of replace, render `{{ parent() }}` inside the block." (`platform/dev/6.7/guides/plugins/plugins/storefront/templates/customize-templates.md:20-39`) |
 | Note rendered only when `pageType == 'product_detail'` | Twig variable `pageType` set by the buy-box element | none | `pageType` is not documented; the ajax re-render on non-PDP layouts passes no `pageType`, so it also shows no note there (FR-8); on a PDP the variant switch reloads the full page | `element/cms-element-buy-box.html.twig:16-22` (`pageType: cmsPage.type`); `Controller/CmsController.php:223-228` (no `pageType`); `variant-switch.plugin.js:97-105`; `configurator.html.twig:3` uses the same comparison. No official doc coverage |
 | Every PDP, default or merchant-built, renders through a `product_detail` CMS layout and one buy-widget include per buy-box element | stock CMS PDP (`page/content/product-detail.html.twig`) | none | none: single render path | `ProductController.php:71`; `ProductSubscriber.php:238-255`; per official docs: "If `cmsPageId` is `null`, it assigns the value of `core.cms.default_product_cms_page`" (`platform/dev/6.7/resources/references/adr/2022-04-06-add-default-cms-layouts-to-products-and-categories.md:14-43`) |
-| Plugin snippet files `src/Resources/snippet/sdd-shop-free-shipping-note.en-GB.json` and `.de-DE.json`, key `sddShopFreeShippingNote.note`, region locales only (no agnostic `en`/`de` file) | storefront snippet file loader | none (merchant overrides land in the stock `snippet` table) | key name is a feature choice, no project convention exists | `SnippetFileLoader.php:153`; per official docs: "File name `<domain>.<locale>.json` ... the extension name in kebab-case is recommended." (`platform/dev/6.7/guides/plugins/plugins/storefront/styling/add-translations.md:1-73`) |
-| Strict text resolution: Twig function `sdd_shop_free_shipping_note()` from `SddShop\FreeShippingNote\Twig\FreeShippingNoteExtension`, backed by `SddShop\FreeShippingNote\Snippet\FreeShippingNoteResolver`, returns the trimmed text only when the current snippet set has its own `snippet` row for the key or the set's ISO is exactly `en-GB`/`de-DE`; returns `null` for an empty value or any other case; the template renders nothing on `null`. Resolver inputs: set id from `Translator::getSnippetSetId()` (reads request attribute `sw-snippet-set-id`); own row by DBAL `Connection` query on `snippet` filtered by `snippet_set_id` and `translation_key`; set ISO by DBAL query `SELECT iso FROM snippet_set WHERE id = :snippetSetId`; result memoized per set id for the request. HTTP cache tagged with `CacheTagCollector::addTag(Translator::tag($setId))`. Services `Translator`, `CacheTagCollector` and `Doctrine\DBAL\Connection` injected by id in `services.yaml` | Twig extension service (`twig.extension` tag), `services.yaml` | none | needs PHP and tests; stock `\|trans` was rejected (see Alternatives) | `Translator.php:186-191` (walk stops at first catalogue holding the key, so an emptied DB value returns `''`); `SnippetDefinition.php:61` (empty value allowed); `SnippetService.php:158-161` (DB overrides files); set id: `Translator.php:262-289` with live caller `Content/Mail/Service/MailService.php:122`, attribute set at `storefront/Framework/Routing/RequestTransformer.php:204`; row query same shape as `SnippetService.php:285`; ISO query `SnippetService.php:384`; cache tag `Translator.php:177` (`$this->cacheTagCollector->addTag(self::tag($this->snippetSetId))`), `CacheTagCollector.php:60`; both services registered (throwaway `bin/console debug:container` check, 2026-12-23, nothing left behind). Per official docs: "Loading priority: (1) database translations, (2) country-specific patch files" (`platform/dev/6.7/concepts/framework/translations/built-in-translation-system.md:67`). Runtime context (request attribute present on the PDP render) proven by the AC-1, AC-5, AC-6 and AC-10 tests |
-| AC-5: snippet save invalidates the cached page through the stock `translator-<setId>` tag, delayed by default | stock `CacheInvalidationSubscriber` | none | change appears after the delayed invalidation run; a "reset to file value" deletes the row and the cached page keeps the old text until expiry | `Translator.php:177`; `CacheInvalidationSubscriber.php:128-143`; core `shopware.yaml:738` (`delay_enabled: true`). No official doc coverage |
+| Keep the key `sddShopFreeShippingNote.note` in `src/Resources/snippet/sdd-shop-free-shipping-note.en.json` and `.de.json` with empty string values. Stock Snippets can still list and edit the key after both rows are cleared. | Snippet file loader and stock Snippets detail page | One plugin data migration in `src/Migration/` seeds the two FR-4 texts into stock rows for all existing exact en-GB and de-DE sets. No schema change. | Use a single atomic insert-select with a no-op on duplicate (set ID, key). Preserve every existing row, including blank values. Supply a binary UUID, set ID, key, text, author and creation timestamp. Shopware tracks the migration. Never reseed on reads, cache rebuild, activation or ordinary updates. Sets added later start without a note until edited. | `SnippetService.php:348–359,493–501,578–588`, `Migration1536232750Snippet.php:20–35`, `CustomFieldSubscriber.php:100–117`, `PluginLifecycleService.php:161,321,639–645`. No official doc coverage for the combined seed and clear lifecycle. |
+| Resolve only the active set's row for this key using DBAL with the binary set ID from `Translator::getSnippetSetId()`. Missing set, missing row or trimmed blank value returns null. Twig function `sdd_shop_free_shipping_note()` renders escaped text only for a non-null result. | Existing planned Twig extension and resolver in `services.yaml` | Read stock rows by set ID and key. No ISO query or file/catalogue lookup during render. | Tag even a missing-row result for a known set so re-entry invalidates the cached absence. Keep any memoization request-local. | `SnippetService.php:285`, `Translator.php:177,262–289`, `RequestTransformer.php:204`. The built-in system gives priority to “database translations” (KB `platform/dev/6.7/concepts/framework/translations/built-in-translation-system.md:67`). |
+| Tag PDP responses using `CacheTagCollector::addTag(Translator::tag($setId))`. Use stock invalidation on inserts/updates. On `EntityDeleteEvent`, inspect snippet IDs, query their set IDs before deletion filtered to the note key, then use `addSuccess` to invalidate the deduplicated translator tags through `CacheInvalidator`. Support batch deletion and skip unrelated rows. | DAL pre-delete event subscriber in `services.yaml` | none | Stock post-write lookup cannot recover a deleted row's set. Keep the normal delayed invalidation policy. | `Framework/Adapter/Cache/CacheInvalidationSubscriber.php:128–143,217–227,942–962,1068`, `EntityDeleteEvent.php:78`. Confirmed listener registration with `debug:event-dispatcher`. No official doc coverage for snippet delete invalidation. |
 | FR-7, BR-1: nothing built for cart, checkout, mail, documents; no cart or shipping code touched | none | none | none | buy-widget is included only at `cms-element-buy-box.html.twig:16` and `CmsController.php:223`. No official doc coverage |
 
 **Alternatives**
@@ -54,10 +54,11 @@ _Source: `sw-shopware-architect`'s report, verified in-agent per its evidence ru
 - PDP gate: a route or `controllerName` check rejected, it also matches ajax and quickview contexts.
 - Text resolution: stock `'sddShopFreeShippingNote.note'|trans` plus an empty/key check rejected, because `SnippetFileCollection.php:19,138-155` loads `de-DE` for `de-AT`/`de-CH` and `en-GB` for `en-US`, so a dialect language added without its own text would show German or English and violate FR-9. Only the strict resolver meets the PRD, so this is not a user choice.
 
-- Cache timing: forcing immediate invalidation with a plugin subscriber rejected; the PRD sets no timing, and it would diverge from the stock delayed invalidation every snippet save follows.
+- A packaged nonempty default makes an untouched set and a cleared set indistinguishable after DELETE. A separate suppression table would require additional state and still needs a way to clear an untouched file default through stock Snippets. Editable seeded rows give even an untouched default a row that stock Snippets can delete.
 
-**Verified assumptions:** decisions 1 to 7, by live call site plus doc quote or explicit "no official doc coverage"; the only `[project]` rule is the naming ADR. Administration clearing: a cleared field (value `''`, not `null`) differs from the origin and is saved as an empty `snippet` row (`sw-settings-snippet-detail/index.js:254-268`); only `null` or the explicit reset action (`onResetSnippet`, `index.js:425-437`, then delete at `:250`) removes the row and brings back the file text. Emptying therefore stores `''`, which the resolver turns into `null` (FR-6); a reset is not an emptying.
-**Unverified / at risk:** none. The exact value the text field emits on clear is UI runtime behaviour, proven by the AC-6 e2e test.
+**Verified assumptions:** On 6.7.17.1 the reported Admin save issued DELETE 204 and the row subsequently returned 404. The save branches in `sw-settings-snippet-detail/index.js:249–273` delete an existing row when the value equals its origin. An installed-code probe of `SnippetService::flatten` retained the empty key with empty origin and `hasFileValue=true`. A DBAL transaction inserted disposable rows into the installed English and German sets, repeated the insert without duplication, deleted German and found only English, then rolled back. The warmed storefront and Administration flow remain implementation acceptance tests.
+
+**Installation scope:** The first release targets fresh installations. Its one-time seed supplies the English and German defaults.
 
 ## 3. Per-AC Implementation Plan
 
@@ -78,27 +79,27 @@ One block per acceptance criterion in the source PRD, same `AC-n` numbering. Eve
 | Expected result | plugin installed and active; the test bootstrap loads without an error; an empty test list is fine |
 
 **Parallel groups:**
-- Group 1: AC-1 (template extension, gate, snippet files, resolver; every other AC builds on these files).
-- Group 2 (after Group 1, parallel): AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11 (tests plus resolver branches only, no shared new file beyond Group 1's).
+- Group 1: AC-1 (template extension, gate, empty file keys, one-time bilingual seed, resolver; every other AC builds on these files).
+- Group 2 (after Group 1, parallel): AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9, AC-10, AC-11 (AC-6 owns delete invalidation; isolate mutable snippet-set fixtures per test).
 
 - **AC-1** (FR-1, FR-2, FR-4)
   - **Depends on:** none
-  - **Decision:** template extension of block `buy_widget_price` with the `pageType` gate, en-GB snippet file, strict resolver.
+  - **Decision:** template extension of block `buy_widget_price` with the `pageType` gate, seeded English row, strict resolver.
   - **Implementation plan (TDD order):**
     1. Failing integration test: PDP HTML for a simple product and a variant on an en-GB domain lacks the note right after `.product-detail-price-container`.
-    2. Failing unit test for `FreeShippingNoteResolver` (en-GB set, file value returned).
-    3. Add snippet files, resolver, Twig extension (`services.yaml`), template; rerun to green.
+    2. Failing unit test for `FreeShippingNoteResolver` (en-GB set, seeded row returned).
+    3. Add empty snippet keys and the shared en-GB/de-DE data migration, resolver, Twig extension (`services.yaml`), template; rerun to green.
     4. Write and run the Playwright scenario.
   - **Tests:**
-    - Unit/integration: `tests/Unit/Snippet/FreeShippingNoteResolverTest.php::testAc1ReturnsFileTextForEnGbSet`; `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc1EnglishNoteUnderPriceForProductAndVariant`, `#[Group('SDD-1-AC1')]`; edge: variant with own or advanced price, logged-in customer in another group, second sales channel.
+    - Unit/integration: `tests/Unit/Snippet/FreeShippingNoteResolverTest.php::testAc1ReturnsSeededEnglishText`; `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc1EnglishNoteUnderPriceForProductAndVariant`, `#[Group('SDD-1-AC1')]`; edge: variant with own or advanced price, logged-in customer in another group, second sales channel.
     - e2e: `tests/acceptance/tests/SddShopFreeShippingNote/free-shipping-note.spec.ts` "AC-1: English note under the price for product and variant", `{ tag: ['@SDD-1', '@AC-1'] }`.
 
 - **AC-2** (FR-4)
   - **Depends on:** AC-1
-  - **Decision:** de-DE snippet file; fixed text, no currency formatting (BR-3).
+  - **Decision:** seeded de-DE row; fixed text, no currency formatting (BR-3).
   - **Implementation plan (TDD order):**
     1. Failing integration test on a de-DE domain, including a non-EUR currency.
-    2. Fill the de-DE file; green.
+    2. Verify the shared migration stores the exact German default and preserves a pre-existing merchant value.
   - **Tests:**
     - Unit/integration: `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc2GermanNoteUnderPrice`, `#[Group('SDD-1-AC2')]`; English text absent.
     - e2e: `tests/acceptance/tests/SddShopFreeShippingNote/free-shipping-note.spec.ts` "AC-2: German note under the price", `{ tag: ['@SDD-1', '@AC-2'] }`.
@@ -126,21 +127,22 @@ One block per acceptance criterion in the source PRD, same `AC-n` numbering. Eve
   - **Decision:** resolver prefers the set's `snippet` row; stock tag invalidation.
   - **Implementation plan (TDD order):**
     1. Failing unit test: resolver returns the DB value for the en-GB set.
-    2. Integration test writes a `snippet` row with a unique value (unicode and HTML characters, escaped on output), runs the delayed cache invalidation, asserts the new text; de-DE unchanged.
+    2. Integration test edits the seeded `snippet` row with a unique value (unicode and HTML characters, escaped on output), runs the delayed cache invalidation, asserts the new text; de-DE unchanged.
   - **Tests:**
     - Unit/integration: `tests/Unit/Snippet/FreeShippingNoteResolverTest.php::testAc5PrefersDatabaseValue`; `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc5ChangedEnglishSnippetShown`, `#[Group('SDD-1-AC5')]`. Runtime behaviour proven here: HTTP cache invalidation after a snippet save, with the delayed run triggered.
     - e2e: `tests/acceptance/tests/SddShopFreeShippingNote/free-shipping-note.spec.ts` "AC-5: changed English text from Admin Snippets shown", `{ tag: ['@SDD-1', '@AC-5'] }`; snippet edit through the Administration UI, cleanup through the Admin API.
 
 - **AC-6** (FR-6)
   - **Depends on:** AC-1
-  - **Decision:** resolver returns `null` for an empty or whitespace-only value; template renders no wrapper element.
+  - **Decision:** An absent German row suppresses the wrapper and all fallback text. The empty file key keeps the text editable after deletion.
   - **Implementation plan (TDD order):**
-    1. Failing unit test: empty and whitespace-only DB value returns `null`.
-    2. Integration test: de-DE row value `''` shows no note and no empty element; en-GB page still shows the note.
-    3. e2e clears the German field in the Administration (override, clear, save), asserts an empty `snippet` row via the Admin API and no note on the German page. Runtime behaviour proven here: the cleared text field saves `''`, not a reset.
+    1. Capture the reported failure first. Warm both PDPs with the untouched seeded texts, clear German in stock Snippets, save, and observe DELETE 204 followed by GET 404 for the same row. The former design shows the packaged German text again.
+    2. Use the seed and resolver delivered by AC-1. Add the AC-6 pre-delete subscriber. Exercise both clearing the untouched default and clearing a previously edited value. Process the normal delayed invalidations between requests with HTTP caching enabled. Never flush the entire cache as part of the assertion.
+    3. Reload the same PDP URLs. Assert zero note wrappers in German and no old value, default, raw key or English replacement under the price. Assert the exact English note is still present. Re-enter German through Snippets, save, process invalidations and assert the new value appears on the previously cached empty page.
   - **Tests:**
-    - Unit/integration: `tests/Unit/Snippet/FreeShippingNoteResolverTest.php::testAc6EmptyValueReturnsNull`; `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc6EmptiedGermanSnippetHidesNote`, `#[Group('SDD-1-AC6')]`.
-    - e2e: `tests/acceptance/tests/SddShopFreeShippingNote/free-shipping-note.spec.ts` "AC-6: emptied German text hides the note", `{ tag: ['@SDD-1', '@AC-6'] }`.
+    - Unit: `tests/Unit/Snippet/FreeShippingNoteResolverTest.php::testAc6MissingOrBlankRowReturnsNull` covers missing, empty and whitespace-only rows with `#[Group('SDD-1-AC6')]`.
+    - Integration: `tests/Integration/Migration/FreeShippingNoteSeedTest.php::testAc6UpdateDoesNotReseedClearedText` checks fresh defaults, preservation of existing overrides, exclusion of other locales and a normal update after clear. `tests/Integration/Storefront/FreeShippingNoteRenderTest.php::testAc6EmptiedGermanSnippetHidesNote` exercises warmed PDPs, DAL deletion, re-entry and set isolation. Both carry `#[Group('SDD-1-AC6')]`.
+    - e2e: `tests/acceptance/tests/SddShopFreeShippingNote/free-shipping-note.spec.ts`, “AC-6: clear and re-enter German in stock Snippets”, `{ tag: ['@SDD-1', '@AC-6'] }`. Drive the UI and assert the network and storefront outcomes above. Use isolated sets/domains with seeded starting values and clean up in teardown.
 
 - **AC-7** (FR-7, BR-1)
   - **Depends on:** AC-1
@@ -171,7 +173,7 @@ One block per acceptance criterion in the source PRD, same `AC-n` numbering. Eve
 
 - **AC-10** (FR-9)
   - **Depends on:** AC-1
-  - **Decision:** strict resolver: no own row and set ISO not `en-GB`/`de-DE` returns `null`.
+  - **Decision:** strict resolver: no own row returns `null` for every set.
   - **Implementation plan (TDD order):**
     1. Failing unit test: `nl-NL` set and `de-AT` set without rows return `null`.
     2. Integration test: new language, snippet set and domain created through repositories; no note, no raw key, no English or German text.
@@ -191,7 +193,7 @@ One block per acceptance criterion in the source PRD, same `AC-n` numbering. Eve
 ## 4. Toolchain Conformance
 
 - `services.yaml`, not `services.xml`.
-- Snippet files named `<domain>.<locale>.json` with region locales; run `bin/console translation:lint-filenames` and `bin/console translation:validate` (unchecked commands: confirm they exist on 6.7.17.1 at first use).
+- Snippet files named `<domain>.<locale>.json` with country-agnostic locales (`en`, `de`); run `bin/console translation:lint-filenames` and `bin/console translation:validate` (unchecked commands: confirm they exist on 6.7.17.1 at first use).
 - Twig output of the note through stock escaping; no `|raw`.
 - Cache tags only through `CacheTagCollector::addTag()`; never dispatch `AddCacheTagEvent` directly (PHPStan rule `core/DevOps/StaticAnalyze/PHPStan/Rules/NoAddCacheTagEventRule.php`).
 - Twig extension and resolver shapes have no other checked preferred shape: `sw-implement-feature` runs its per-AC conformance check on first write.
@@ -205,17 +207,18 @@ One block per acceptance criterion in the source PRD, same `AC-n` numbering. Eve
 | D-1 | Plugin naming | `SddShopFreeShippingNote`, `sdd-shop/free-shipping-note`, per accepted naming ADR | 2026-12-23 | [decision] |
 | D-2 | Placement | append to block `buy_widget_price` of `buy-widget.html.twig` | 2026-12-23 | [architect] [decision] |
 | D-3 | PDP gate | `pageType == 'product_detail'` | 2026-12-23 | [architect] [decision] |
-| D-4 | Snippets | plugin files en-GB/de-DE, key `sddShopFreeShippingNote.note` | 2026-12-23 | [architect] [decision] |
+| D-4 | Snippets | empty file keys and seeded stock en-GB/de-DE rows, key `sddShopFreeShippingNote.note` | 2026-12-23 | [architect] [decision] |
 | D-5 | Text resolution | strict resolver plus Twig function; stock `\|trans` rejected for FR-9 dialect fallback | 2026-12-23 | [architect] [decision] |
 | D-6 | Cache | stock `translator-<setId>` tag invalidation, delayed run accepted (assumed) | 2026-12-23 | [architect] |
 | D-7 | ADRs | no project-wide candidate; naming already covered by an accepted ADR | 2026-12-23 | [architect] |
-| D-8 | Resolver internals (Q-1: A) | verified in this pass: set id via `Translator::getSnippetSetId()`, row and ISO via DBAL queries shaped like `SnippetService`, cache tag via `CacheTagCollector::addTag(Translator::tag())`; supersedes the unverified mark on decision 5 (user, 2026-12-23) | 2026-12-23 | [decision] |
-| D-9 | Administration clearing (Q-2: A) | verified statically in this pass: clearing saves `''`, only the reset action deletes the row; AC-6 e2e proves the field's runtime value (user, 2026-12-23) | 2026-12-23 | [decision] |
+| D-8 | Resolver internals (Q-1: A) | verified in this pass: set id via `Translator::getSnippetSetId()`, row via DBAL query shaped like `SnippetService`, cache tag via `CacheTagCollector::addTag(Translator::tag())`; supersedes the unverified mark on decision 5 (user, 2026-12-23) | 2026-12-23 | [decision] |
+| D-9 | Administration clearing | Live DELETE 204 and subsequent GET 404 supersede the earlier empty-row assumption. Use blank file origins, one-time DB defaults, exact-set resolution and successful-delete invalidation. | 2026-12-23 | [implementation] [architect] [decision] |
 | D-10 | Proposed ADRs | user accepted any proposed ADR; none exists for this spec, nothing to change (user, 2026-12-23) | 2026-12-23 | [decision] |
+| D-11 | Upgrade scope (Q-3) | The file-based design was never released or installed. Implement the fresh-install seed only (user, 2026-12-23). | 2026-12-23 | [decision] |
 
 ## 6. Open Questions
 
-none
+None.
 
 ## 7. Readiness
 

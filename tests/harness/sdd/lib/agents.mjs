@@ -111,7 +111,8 @@ const codex = {
         const { code, out } = await run('codex', [
             'exec', '--json', '--sandbox', 'workspace-write', '--subagents', '-C', cwd,
             // Trusted for this run only, so .codex/ loads; nothing is written to ~/.codex/config.toml.
-            '-c', 'projects."' + cwd + '".trust_level="trusted"',
+            // An inline table: Codex splits a dotted -c key on every dot, also inside a quoted path.
+            '-c', 'projects={"' + cwd + '"={trust_level="trusted"}}',
             ...(process.env.MODEL ? ['-m', process.env.MODEL] : []),
             this.prompt(skill, args),
         ], { cwd, logFile, timeoutMs });

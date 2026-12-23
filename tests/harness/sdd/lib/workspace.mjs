@@ -33,6 +33,8 @@ export function snapshot(root, paths) {
             for (const p of before.keys()) if (!now.has(p)) deleted.push(p);
             return { added: added.sort(), modified: modified.sort(), deleted: deleted.sort() };
         },
+        // The content of a path before the run, or undefined when it did not exist.
+        original(p) { return before.get(p)?.toString(); },
         changed() { const d = this.diff(); return [...d.added, ...d.modified, ...d.deleted].sort(); },
         restore() {
             const d = this.diff();

@@ -29,7 +29,7 @@ export const UNATTENDED = 'Run unattended: ask no questions and never wait for a
 const FIXTURES = join(SUITE, 'fixtures', FEATURE);
 const BRIEF = join(SUITE, 'fixtures/brief-free-shipping-note.md');
 const NOTE = ['Free shipping on orders over 50 EUR', 'Kostenloser Versand ab 50 EUR Bestellwert'];
-const JUNK = [/test-results\//, /playwright-report\//, /\.phpunit/, /\.cache\//];
+const JUNK = [/test-results\//, /playwright-report\//, /\.phpunit/, /\.cache\//, /(^|\/)var\/cache\//];
 
 // The feature's artefacts in specs/, found by the fixed ticket key.
 export function featureFiles(root = ROOT) {
@@ -76,13 +76,15 @@ async function runSkill(t, agent, stage, state) {
 
 // The PRD's open questions (section 11) and a fixed answer for each: the recommended option, else A.
 // This is how a user resumes the skill ("1A 2A"), made deterministic.
-export function openQuestions(text) {
+export // A question without options (a verification gap the run cannot close by itself) gets the answer a user would give.
+const FREE = '"no preference: decide from the installed code and the docs, record it as an assumption the AC test proves, and close the question"';
+function openQuestions(text) {
     const s = text.split(/^## \d+\. Open Questions\s*$/m)[1]?.split(/^## /m)[0] ?? '';
-    // An answered question may stay in the section: it carries [x] on one option or an own-answer line "- [x] ✎ text".
-    return [...s.matchAll(/^\*\*(Q-\d+)\*\*([\s\S]*?)(?=^\*\*Q-\d+\*\*|(?![\s\S]))/gm)].filter((m) => !/^- \[x\]/im.test(m[2])).map((m) => {
+    // A question opens with **Q-n** or **Q-n · Title.** (Codex). An answered question may stay in the section: it carries [x] on one option or an own-answer line "- [x] ✎ text".
+    return [...s.matchAll(/^\*\*(Q-\d+)\b[^*\n]*\*\*([\s\S]*?)(?=^\*\*Q-\d+\b|(?![\s\S]))/gm)].filter((m) => !/^- \[x\]/im.test(m[2])).map((m) => {
         const opts = [...m[2].matchAll(/^- \[ \] ([A-Z]):(.*)$/gm)];
         const rec = opts.find((o) => /\(recommended\)/i.test(o[2]));
-        return { id: m[1], answer: (rec ?? opts[0])?.[1] ?? null, line: m[2].trim().split('\n')[0] };
+        return { id: m[1], answer: (rec ?? opts[0])?.[1] ?? FREE, line: m[2].trim().split('\n')[0] };
     });
 }
 
@@ -125,6 +127,20 @@ async function resume(check, ctx, stage, kind, path, firstCost) {
 }
 
 export const MAX_ROUNDS = Number(process.env.MAX_ROUNDS ?? 3);
+
+// The template asks for exactly "fully verified" or "not fully verified"; Codex writes it capitalised and adds the counts
+// ("Not fully verified, 5 pass, ..."). The leading verdict is what counts; the extra text is an artefact-quality note.
+function verdictOf(meta) {
+    return (meta['Overall verdict'] ?? '').trim().toLowerCase().match(/^(not fully verified|fully verified)\b/)?.[1] ?? null;
+}
+
+// True when two versions of a document differ only in the status tag after a bold AC id ("- **AC-3** [done]").
+function onlyStatusTags(a, b) {
+    if (a === undefined) return false;
+    const strip = (l) => l.replace(/^(- \*\*AC-\d+\*\*)(?: \[(?:done|partly)\])?/, '$1');
+    const x = a.split('\n'), y = b.split('\n');
+    return x.length === y.length && x.every((l, i) => l === y[i] || (/^- \*\*AC-\d+\*\*/.test(l) && strip(l) === strip(y[i])));
+}
 
 function changes(base) {
     return base.changed().filter((p) => !JUNK.some((re) => re.test(p)));
@@ -183,7 +199,7 @@ export const STAGES = [
         },
     },
     {
-        n: 3, key: 'implementation', skill: 'sw-implement-feature', budgetUsd: 15, timeoutMin: 120,
+        n: 3, key: 'implementation', skill: 'sw-implement-feature', budgetUsd: 25, timeoutMin: 120,
         input: { needs: ['prd', 'spec'] },
         args: (f) => f.spec + '. ' + UNATTENDED,
         async check(check, trace, base, before, ctx) {
@@ -226,14 +242,16 @@ export const STAGES = [
             await check('artefact: verification report written', () => assert.ok(f.verification, 'no report; changed: ' + changes(base).join(', ')));
             if (!f.verification) return;
             const text = md(f.verification), meta = metaTable(text);
-            await check('artefact: report has an overall verdict', () => assert.match(meta['Overall verdict'] ?? '', /^(fully verified|not fully verified)$/));
+            await check('artefact: report has an overall verdict', () => assert.ok(verdictOf(meta), 'Overall verdict: ' + meta['Overall verdict']));
             await check('artefact: one verdict row per spec AC', () => {
                 const rows = [...text.matchAll(/^\|\s*AC-(\d+)\s*\|\s*(pass|partly|not pass)\s*\|/gm)].map((m) => m[1]);
                 const missing = acNumbers(md(f.spec)).filter((n) => !rows.includes(n));
                 assert.deepEqual(missing.map((n) => 'AC-' + n), []);
             });
-            await check('contract: writes only its own report', () => assert.deepEqual(outside(changes(base), [/-verification\.md$/]), []));
-            return meta['Overall verdict'];
+            // sw-verify-feature may set the AC status tag ([done], [partly], none) in the spec and the PRD, nothing else.
+            const tagsOnly = (p) => /^specs\/[^/]+\.md$/.test(p) && onlyStatusTags(base.original(p), md(p));
+            await check('contract: writes only its own report and the AC status tags', () => assert.deepEqual(outside(changes(base), [/-verification\.md$/]).filter((p) => !tagsOnly(p)), []));
+            return verdictOf(meta);
         },
     },
     {
@@ -243,7 +261,7 @@ export const STAGES = [
         async check(check, trace, base, before) {
             const pages = base.diff().added.filter((p) => /^docs\/project-wiki\/domains\/[\w-]+\/(storefront|administration)\/[\w-]+\.md$/.test(p));
             // The page status follows the skill's gate: built only when every AC passes, partially-built otherwise.
-            const verdict = metaTable(md(before.verification))['Overall verdict'];
+            const verdict = verdictOf(metaTable(md(before.verification)));
             const expected = verdict === 'fully verified' ? 'built' : 'partially-built';
             await check('artefact: a storefront feature page written', () => assert.ok(pages.some((p) => p.includes('/storefront/')), 'new pages: ' + (pages.join(', ') || 'none')));
             for (const p of pages) {

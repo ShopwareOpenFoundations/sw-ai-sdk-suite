@@ -68,7 +68,9 @@ which is not committed. The frozen inputs in `fixtures/SDD-1/after-0N/` are comm
 ## Known limits
 
 - A model is not deterministic: a stage that passes once can fail on the next run. Run a stage several times before calling it broken or fixed.
-- Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions, answered with the recommended option. A question that needs free text (a name, a URL) cannot be closed that way: such facts belong in the brief or in `fixtures/project/`.
+- Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions, answered with the recommended option. A question with no options (Codex writes `**Q-n · Title.**` verification gaps) gets a fixed "decide from the installed code and the docs" answer. A question that needs a fact (a name, a URL) cannot be closed that way: such facts belong in the brief or in `fixtures/project/`.
 - Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: a headless run ends with the main turn, and a background sub-agent would be cut off.
 - Runs read the user's own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, as any session does: personal rules can change the artifacts.
+- Host PHP: the suite runs `bin/console` and PHPUnit with `-d memory_limit=2G`; with the stock 128M a failed `cache:clear` leaves a container that points at a removed plugin and the shop answers 500.
+- `fixtures/SDD-1/after-02` is not a raw skill output: its snippet file names were corrected by hand (6.7 `translation:lint-filenames` rejects region-only files) and AC-6 was redesigned by `sw-design-solution` after `sw-implement-feature` showed that clearing a snippet in the Administration deletes the row.
 - Codex JSONL names no sub-agent role: the parser reads it from the sub-agent's session rollout under `~/.codex/sessions/`.

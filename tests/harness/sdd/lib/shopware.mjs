@@ -36,7 +36,9 @@ export function dockerWeb(root) {
     return Boolean(f) && /^\s+web:\s*$/m.test(readFileSync(f, 'utf8'));
 }
 export const web = (root, args, opts) => dockerWeb(root) ? sh(root, 'docker', ['compose', 'exec', '-T', 'web', ...args], opts) : sh(root, args[0], args.slice(1), opts);
-export const consoleCmd = (root, args, opts) => web(root, ['bin/console', ...args], opts);
+// cache:clear and plugin commands need more than the stock 128M memory_limit of a host PHP; a failed cache:clear
+// leaves a container that still points at a removed plugin, and every page then answers 500.
+export const consoleCmd = (root, args, opts) => web(root, ['php', '-d', 'memory_limit=2G', 'bin/console', ...args], opts);
 
 // Plugin directories under custom/static-plugins and custom/plugins, as project-relative paths.
 export function pluginDirs(root) {
@@ -66,7 +68,8 @@ export function phpunit(root, dir) {
     const cfg = ['phpunit.xml.dist', 'phpunit.xml'].map((f) => join(dir, f)).find((f) => existsSync(join(root, f)));
     if (!cfg) return { code: 1, out: `no phpunit config in ${dir}` };
     // On the host, PHPUnit reads only .env: the project's own .env.local (DATABASE_URL, APP_URL) is passed as environment.
-    return web(root, ['php', 'vendor/bin/phpunit', '-c', cfg, '--no-progress'], { allowFail: true, timeoutMs: 30 * 60_000, env: dockerWeb(root) ? {} : dotenvLocal(root) });
+    // Shopware integration tests need more than the stock 128M memory_limit of a host PHP.
+    return web(root, ['php', '-d', 'memory_limit=2G', 'vendor/bin/phpunit', '-c', cfg, '--no-progress'], { allowFail: true, timeoutMs: 30 * 60_000, env: dockerWeb(root) ? {} : dotenvLocal(root) });
 }
 
 // The storefront HTML of one product detail page, fetched over HTTP like a visitor would.
