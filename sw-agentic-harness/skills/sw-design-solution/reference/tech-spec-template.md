@@ -37,7 +37,7 @@ _Source: `sw-shopware-architect`'s report, verified in-agent per its evidence ru
 | --- | --- | --- | --- | --- |
 | <!-- one line, "what will exist" --> | <!-- event/subscriber, tag, route, decoration target --> | <!-- entity/field/migration, or "none" --> | <!-- upgrade risk, performance, coupling, testability --> | <!-- file:line citation, or "per official docs: '<sentence>'" — never a bare link, never a fixture/Test-folder class with no call site --> |
 
-**Verified assumptions:** <!-- mechanisms confirmed by real usage + docs, one line each -->
+**Verified assumptions:** <!-- mechanisms confirmed by real usage + docs, one line each; what a user action stores only by a live check (*Research and evidence* rule 4) -->
 **Unverified / at risk:** <!-- anything marked `(unverified — static citation only)` — must also appear in §6 as an open question -->
 
 <!-- Optional, added by the Specs Editor on first request — keep the line exactly in this shape: -->
