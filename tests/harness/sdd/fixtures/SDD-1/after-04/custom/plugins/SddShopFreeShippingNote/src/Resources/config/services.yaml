@@ -1,0 +1,26 @@
+services:
+    _defaults:
+        autowire: false
+        autoconfigure: false
+        public: false
+
+    SddShop\FreeShippingNote\Snippet\FreeShippingNoteResolver:
+        arguments:
+            - '@Doctrine\DBAL\Connection'
+            - '@Shopware\Core\Framework\Adapter\Translation\Translator'
+            - '@Shopware\Core\Framework\Adapter\Cache\CacheTagCollector'
+        tags:
+            - { name: kernel.reset, method: reset }
+
+    SddShop\FreeShippingNote\Twig\FreeShippingNoteExtension:
+        arguments:
+            - '@SddShop\FreeShippingNote\Snippet\FreeShippingNoteResolver'
+        tags:
+            - { name: twig.extension }
+
+    SddShop\FreeShippingNote\Subscriber\FreeShippingNoteSnippetDeleteSubscriber:
+        arguments:
+            - '@Doctrine\DBAL\Connection'
+            - '@Shopware\Core\Framework\Adapter\Cache\CacheInvalidator'
+        tags:
+            - { name: kernel.event_subscriber }

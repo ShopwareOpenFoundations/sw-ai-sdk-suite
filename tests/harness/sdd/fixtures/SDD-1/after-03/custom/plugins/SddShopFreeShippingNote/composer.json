@@ -1,0 +1,45 @@
+{
+    "name": "sdd-shop/free-shipping-note",
+    "description": "Shows a fixed free shipping note directly under the price in every buy box on every product detail page. The text is managed per language through the stock Snippets module.",
+    "type": "shopware-platform-plugin",
+    "version": "1.0.0",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "SDD Test Shop S.r.l."
+        }
+    ],
+    "require": {
+        "shopware/core": "~6.7.17"
+    },
+    "autoload": {
+        "psr-4": {
+            "SddShop\\FreeShippingNote\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SddShop\\FreeShippingNote\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "SddShop\\FreeShippingNote\\SddShopFreeShippingNote",
+        "plugin-icon": "src/Resources/config/plugin.png",
+        "label": {
+            "en-GB": "Free shipping note",
+            "de-DE": "Hinweis kostenloser Versand"
+        },
+        "description": {
+            "en-GB": "Shows a fixed free shipping note directly under the price in every buy box on every product detail page. The text is managed per language through the stock Snippets module.",
+            "de-DE": "Zeigt einen festen Hinweis zum kostenlosen Versand direkt unter dem Preis in jeder Kaufbox jeder Produktdetailseite. Der Text wird je Sprache über die Textbausteine gepflegt."
+        },
+        "manufacturerLink": {
+            "en-GB": "https://sdd-test-shop.example/",
+            "de-DE": "https://sdd-test-shop.example/"
+        },
+        "supportLink": {
+            "en-GB": "https://sdd-test-shop.example/",
+            "de-DE": "https://sdd-test-shop.example/"
+        }
+    }
+}

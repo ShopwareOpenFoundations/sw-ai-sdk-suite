@@ -1,0 +1,16 @@
+{
+  "name": "sdd-flow-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "bash ../../../scripts/init-shopware-project.sh && node lib/setup-project.mjs",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec 00-install.test.mjs",
+    "test:stages": "node --test --test-concurrency=1 --test-reporter=spec 0[1-5]-*.test.mjs",
+    "test:stage": "node --test --test-concurrency=1 --test-reporter=spec",
+    "e2e": "node --test --test-reporter=spec --test-timeout=21600000 e2e.test.mjs",
+    "setup:project": "node lib/setup-project.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
