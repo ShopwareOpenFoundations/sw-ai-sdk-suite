@@ -60,6 +60,7 @@ Once every AC in the spec has been implemented (when an AC is blocked because th
 1. Verify that every AC has relevant code and a passing test — unit/integration and, where applicable, its e2e scenario already run per-AC in step 4 above — walk the spec's AC list explicitly, do not assume.
 2. If any test is not passing, fix the implementation and re-check. Do not report completion with known failing tests.
 3. Once all relevant tests pass, run the **`sw-verify-feature`** skill against the same spec path, as the final step of this flow — since every AC's tests (including e2e) already ran during implementation, this is a full-feature audit and cross-check, not the first execution of any test, and it still produces the authoritative pass/not pass/partly report per AC.
+4. Never skip or defer `sw-verify-feature` for budget, time, context or cost. If it cannot run, or stops before writing its report, the run is not complete: the first line of the report is `Not complete: sw-verify-feature not run (<reason>)`, followed by what is left, and the feature is never reported as done.
 
 **Status tags.** After an AC's own tests pass, you may mark it in the spec by inserting `[done]` (or `[partly]` when only part of the plan landed) directly after its bold id — `- **AC-2** [done] (FR-3)` — and the same on the matching `- **FR-n**` / `- **AC-n**` line of the PRD. Edit that line only; touch nothing else in either document. The one exception is the spec finding written per *When the spec is wrong* in `reference/delegation.md`. The Specs Editor and `sw-verify-feature` read and preserve these tags.
 
@@ -67,4 +68,4 @@ Once every AC in the spec has been implemented (when an AC is blocked because th
 
 ## Report
 
-After `sw-verify-feature` completes, relay its report to the user. Do not produce a second, separate summary — `sw-verify-feature`'s report is the source of truth for completion status. A run that ends with blocked ACs reports per *When the spec is wrong* instead.
+After `sw-verify-feature` completes, relay its report to the user. Do not produce a second, separate summary — `sw-verify-feature`'s report is the source of truth for completion status. A run that ends with blocked ACs reports per *When the spec is wrong* instead; a run without the verification report reports per step 4 above, never as complete.
