@@ -1,76 +1,163 @@
 # SDD flow tests
 
-Automated checks for the basic SDD flow of the Shopware Agentic Harness: the five skills
+Does the basic SDD flow of the Shopware Agentic Harness work as it is installed in the Shopware project: the five skills
 `sw-design-requirements` > `sw-design-solution` > `sw-implement-feature` > `sw-verify-feature` > `sw-document-feature`,
-for Claude Code and Codex. Nothing grades with an LLM: every check is code over the run trace and the files on disk.
+and the Specs Editor, for Claude Code and Codex.
 
-## Layers
+The suite tests the project folder as is. It installs no plugin and no package, runs no `ah-rewire` and creates no project:
+that is the operator's job. It works in two separate steps.
 
-| Layer | File | Cost | What it proves |
-| --- | --- | --- | --- |
-| 0. Install | `00-install.test.mjs` | free, 2 s | For each agent: the 5 skills are installed, their frontmatter is valid, every `reference/` file and every sub-agent or skill they name exists, files match the harness lock, the KB MCP is declared, hook scripts exist. The KB MCP is started over stdio and answers `kb_status` and `grep_docs` for `platform/` and `project/`. |
-| 1. Stage | `01` to `05-*.test.mjs` | one skill run each | One skill on a frozen input (the output of a green chain run), so each stage is tested alone and always on the same input. |
-| 2. Chain | `e2e.test.mjs` | the whole flow | All five skills in a row, each on the output of the previous one. Stops at the first failing stage. |
+1. **Collect** (`collect.mjs`): runs the skills headless and saves what happened into `.runs/<timestamp>/`. It judges nothing.
+2. **Analyze** (`analyze.mjs`): reads only that folder and applies fixed rules. No LLM grades anything. An agent may comment
+   on a result; it never sets or changes one.
 
-Every agentic run snapshots `specs/`, `docs/project-wiki/`, `custom/`, `tests/acceptance/` and `composer.*`,
-then restores them and uninstalls any plugin it added (`KEEP=1` keeps everything for inspection).
+## Before a run
 
-## What each stage checks
-
-| Stage | Flow | Artefact and behaviour | Contract |
-| --- | --- | --- | --- |
-| 1 requirements | skill loaded, KB used, `sw-product-manager` spawned | `specs/SDD-1-*.md` with ID, Status, Confidence, ACs, standard sections | writes only under `specs/` |
-| 2 solution | skill loaded, KB used, `sw-shopware-architect` spawned | `-spec.md` with ID, Status, Source PRD, every PRD AC covered | PRD unchanged, writes only under `specs/` |
-| 3 implementation | specialist sub-agent spawned, `sw-verify-feature` run at the end | one new plugin, installed and active, its PHPUnit suite green, a test naming every AC, verification report, the note visible on a real product page over HTTP | no wiki pages |
-| 4 verification | the three verifier skills run in sub-agents | report with overall verdict and one row per AC | writes only its own report |
-| 5 documentation | skill loaded | storefront feature page, `status` matching the verification (`built` only when fully verified, else `partially-built`), spec linked, relative links resolve, listed in the domain index | writes only under `docs/project-wiki/` |
-
-The test feature is `fixtures/brief-free-shipping-note.md` (ticket `SDD-1`): a fixed storefront note, small enough to implement cheaply.
-
-## Run
-
-Like the other checks in `tests/harness/`, the suite runs by hand, never in CI: every agentic run costs money and needs a logged-in host.
-It runs in place, on the repository's own `shopware-project/`, created once by `npm run setup`: `scripts/init-shopware-project.sh`,
-then `lib/setup-project.mjs`, which adds what a project in use has and a fresh shop lacks: the project wiki (as
-`sw-document-feature --setup` writes it), an accepted ADR on extension naming and the acceptance-test project (`fixtures/project/`).
-PHP runs on the host and the database in Docker; start the shop before an agentic run.
+1. A Shopware project with the harness installed, by default `shopware-project/` (`scripts/init-shopware-project.sh` creates
+   one, with the installer copy of this tree wired in).
+2. `npm run setup` once: test data only (the project wiki, an accepted ADR on extension naming, the acceptance-test project
+   from `fixtures/project/`). It stops and names what is missing. See *Another project* for a project elsewhere.
+3. A running shop (`docker compose up -d`, `symfony server:start -d --port=8000` in the project) and a logged-in `claude` or `codex`.
+4. No `specs/SDD-1-*` file in the project.
+5. For the Specs Editor: the package the installed `sw-specs-editor` skill names has to be available without a download.
+   With an `npx` command, run its `guide` once beforehand, or the editor is reported as unknown.
 
 ```sh
 cd tests/harness/sdd
-npm run setup                                                 # once: shopware-project/ with the SDK installed
-(cd ../../../shopware-project && symfony server:start -d --port=8000)
-npm test                                                      # layer 0, both agents, free
-AGENT=claude npm run test:stages                              # the five stages on the committed frozen inputs
-AGENT=codex npm run test:stage 03-implement.test.mjs          # one stage
-FREEZE=1 npm run e2e                                          # the whole chain; a green run refreshes fixtures/SDD-1/
+npm test                                   # unit tests of the analyzer: no shop, no login, no money
+npm run test:install                       # layer 0: is the flow wired in the project; free, needs the project
+npm run collect                            # the whole chain, Claude Code
+npm run collect -- --agent codex           # the whole chain, Codex
+npm run collect -- --stage 3               # one stage on its frozen input from fixtures/SDD-1/
+npm run analyze -- .runs/<timestamp>       # result and report
 ```
 
-| Variable | Effect |
+`collect` options: `--agent claude|codex`, `--stage <1-5 or key>`, `--model`, `--budget-usd` (Claude, per run; defaults in
+`lib/stages.mjs`), `--keep` (leave the project as the run left it), `--project <dir>`.
+
+### Another project
+
+```sh
+npm run setup -- --project /path/to/shop
+SDD_PROJECT=/path/to/shop npm run test:install
+npm run collect -- --project /path/to/shop
+```
+
+The default is `shopware-project/`. A relative path is resolved from `tests/harness/sdd`.
+
+## Testing the plugin installation
+
+The question "do the skills work as a plugin" is answered only by a full chain run against a plugin installation (Claude Code;
+Codex has the installer mode only). The operator switches the project, in `shopware-project/`:
+
+```sh
+claude plugin marketplace add "$(cd .. && pwd)"                 # this checkout; or ShopwareOpenFoundations/sw-ai-sdk-suite
+claude plugin marketplace list                                  # the marketplace name
+claude plugin install sw@<marketplace name> --scope project
+node ../sw-agentic-harness/lib/cli.mjs apply --yes --config-only --switch --agent claude-code
+claude plugin enable sw@<marketplace name> --scope project     # turns the plugin back on
+claude plugin list
+```
+
+The switch can remove the `enabledPlugins` entry and leave the plugin disabled, so the list must show `sw` as enabled.
+
+The switch keeps installed files that were edited after the install, and `ah-rewire` edits them. Delete the `sw-*` entries it
+reports as kept under `.claude/skills/` and `.claude/agents/`, or the session holds both copies: the report then says so and
+does not count the run as a plugin run. Plugin skills run the published npm package for the editor.
+
+The KB is not part of the plugin: it is the one `.mcp.json` names. After `ah-rewire` that is still the unit folder, because the
+switch leaves the edited entry in place. To test the published KB, delete the `ShopwareDevKnowledgeBase` entry from
+`.mcp.json` and run the installer step again; it writes the published package:
+
+```sh
+node ../sw-agentic-harness/lib/cli.mjs apply --yes --config-only --agent claude-code
+```
+
+Then `npm run collect` and `npm run analyze`.
+
+The install mode is read from the lock, `enabledPlugins`, `claude plugin list --json`, the installer copies and, strongest,
+the init event of the run, which shows what the session loaded. Sources that disagree are all listed in the report.
+The plugin is matched by its name `sw`, under any marketplace.
+
+## Evidence
+
+One folder per run, not committed (it holds session transcripts):
+
+| Path | Content |
 | --- | --- |
-| `AGENT` | `claude` (default) or `codex` |
-| `MODEL` | model override passed to the agent (`--model` / `-m`) |
-| `BUDGET_USD` | per-run budget cap for Claude (default per stage in `lib/stages.mjs`) |
-| `KEEP=1` | do not restore the project after a run |
-| `FREEZE=1` | store each green stage's output as the next stage's fixture |
-| `REPORT=0` | write no report |
+| `manifest.json` | format and suite version, agent, CLI, model, Shopware, harness, commit, install mode and its facts, stages, inputs, rounds with answers, times, exit codes, every evidence file, collection errors |
+| `stage-N-<key>/round-M/` | `stream.jsonl`, `stderr.txt`, `sessions/` (Claude transcripts, Codex rollouts of the main thread and every sub-agent, under neutral names; the manifest maps them), `document.md` after a resume round |
+| `stage-N-<key>/` | `changes.json`, `after/` (written files, feature documents, wiki indexes), `before/` (originals), `links.json`, PHPUnit output, product page |
+| `editor/` | CLI output, HTTP answers, page |
 
-Preconditions are checked first and fail with the fix to run: SDK installed for the agent, `vendor/`, the project wiki, the
-database container and the storefront up. Codex trusts the project for each run only (`-c projects."<dir>".trust_level`),
-nothing is written to `~/.codex/config.toml`. A project with a Docker `web` service runs PHP there instead.
+A collection step that fails is recorded and the others still run. After the run the project is restored: `specs/`,
+`docs/project-wiki/`, `custom/`, `tests/acceptance/`, `composer.*`, and plugins the run added are uninstalled.
 
-## Reports and logs
+**Do not work in the project while a run is going.** Every file added or edited under those paths during a run, yours too, is
+removed or reverted. A folder under `custom/plugins` or `custom/static-plugins` that existed at the start is never removed as
+a whole; a folder created during the run is. A restore step that fails is listed in the collection errors.
+A symbolic link created during the run is removed itself and never followed; a link that existed at the start is put back.
+A file that cannot be read at the start stops the collection before the run.
 
-Each finished stage or chain run writes `tests/harness/reports/<date>-sdd-<agent>-<stage|chain>.md`: result per stage, the open
-question rounds, cost (Claude: `total_cost_usd`, the API list-price equivalent, not what a subscription login pays) or tokens
-(Codex), duration. Reports hold no session ids, absolute paths or raw streams; the raw streams stay in `.runs/<timestamp>/`,
-which is not committed. The frozen inputs in `fixtures/SDD-1/after-0N/` are committed.
+Ctrl-C or SIGTERM stops the agent with its children, restores the project once (not with `--keep`), records the interruption and
+exits non-zero; the analyzer never rates such a run as passed. A hard kill (SIGKILL, power loss) still skips the restore.
+
+A document that is not Ready after a design stage is resumed as a user would do it, at most 3 rounds: every open question gets
+the recommended option, else the first; a question without options gets "decide from the installed code and the docs".
+This is run control, not judgement. A chain stops only when the next stage's input does not exist, and records that.
+
+## Results
+
+`analyze.mjs` writes `<date>-sdd-<agent>-<chain|stage-key>-<time>.md` and `.json` into `tests/harness/reports/` (`--out` for another
+folder). Every check has an id, a kind, a status (`pass`, `fail`, `unknown`), a reason and a pointer into the evidence.
+Missing evidence is `unknown`, never `pass`. The same folder gives the same result.
+
+Exit code: `0` every flow check passes, `1` a flow check fails, `2` none fails but one is unknown (or the folder cannot be read).
+
+**Flow checks** decide the result:
+
+| Check | Passes when |
+| --- | --- |
+| `input` | the previous stage's output is there |
+| `run` | each round ended with a result, exit 0, within the time limit. No end result is `unknown` |
+| `discovered` | Claude: the skill is in the session's skill list (`sw:` prefix in plugin mode) |
+| `skill`, `skill.<name>` | the saved session shows the skill's instructions loaded, or its Skill call succeeded. A mentioned path or a failed read does not count |
+| `kb` | at least one KB call succeeded (stages 1 and 2 need one; others when they call it) |
+| `agent.<name>` | the needed sub-agent calls returned a successful result |
+| `output` | the stage wrote its document, plugin, report or wiki page |
+| `editor` | the editor started as the installed skill starts it, and the page and the session answered |
+
+A call counts only when its own result shows it worked: Claude `tool_result` without `is_error` (for a background sub-agent
+its task notification), Codex item status, `exit_code`, `error` and the sub-agent rollout.
+
+**Quality notes** never change the result: confidence and Ready state, AC coverage, document sections, write
+contracts, plugin active, PHPUnit, tests naming every AC, the note on a product page, verification verdict, wiki front matter
+and links. Findings about artefact quality are written down in the report and not fixed here.
+
+**Skill rating**, first match wins:
+
+| Rating | Rule |
+| --- | --- |
+| unknown | the stage did not run |
+| broken | the skill does not load, or its output is missing |
+| partly broken | another flow check of the stage fails |
+| unknown | a flow check is unknown, none fails |
+| alive | every flow check passes |
+
+**Specs editor**: `works`, `does not work` or `unknown` (not collected).
+
+## Fixtures
+
+`fixtures/brief-free-shipping-note.md` is the test feature (ticket `SDD-1`): a fixed storefront note. The inputs of single
+stages in `fixtures/SDD-1/after-0N/` are frozen. `after-02` is not a raw skill output: its snippet file names were corrected
+by hand and AC-6 was redesigned. One defect is left in on purpose: AC-5 asks for escaped Twig output, but Shopware stores
+snippet values already HTML-escaped, so a value with `&` is shown double-escaped.
 
 ## Known limits
 
-- A model is not deterministic: a stage that passes once can fail on the next run. Run a stage several times before calling it broken or fixed.
-- Runs are unattended, so clarification questions are not exercised: gaps go to Open Questions, answered with the recommended option. A question with no options (Codex writes `**Q-n · Title.**` verification gaps) gets a fixed "decide from the installed code and the docs" answer. A question that needs a fact (a name, a URL) cannot be closed that way: such facts belong in the brief or in `fixtures/project/`.
-- Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: a headless run ends with the main turn, and a background sub-agent would be cut off.
-- Runs read the user's own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, as any session does: personal rules can change the artifacts.
-- Host PHP: the suite runs `bin/console` and PHPUnit with `-d memory_limit=2G`; with the stock 128M a failed `cache:clear` leaves a container that points at a removed plugin and the shop answers 500.
-- `fixtures/SDD-1/after-02` is not a raw skill output: its snippet file names were corrected by hand (6.7 `translation:lint-filenames` rejects region-only files) and AC-6 was redesigned by `sw-design-solution` after `sw-implement-feature` showed that clearing a snippet in the Administration deletes the row. One defect is left in on purpose: AC-5 asks for escaped Twig output, but Shopware stores snippet values already HTML-escaped, so a value with `&` shows as `&amp;amp;`. A stage 3 run whose test uses such a character fails there and reports the feature not complete; a run whose test does not, passes.
-- Codex JSONL names no sub-agent role: the parser reads it from the sub-agent's session rollout under `~/.codex/sessions/`.
+- A model is not deterministic: run a stage several times before calling it broken or fixed.
+- Runs are unattended, so clarification questions are not exercised.
+- Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: a headless run ends with the main turn.
+- Runs read the user's own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, as any session does.
+- Host PHP: `bin/console` and PHPUnit run with `-d memory_limit=2G`.
+- Codex trusts the project for each run only; nothing is written to `~/.codex/config.toml`.

@@ -1,62 +1,52 @@
-// Layer 0: deterministic, no LLM, no cost. Is the SDD flow wired for every agent?
-// Covers the flow failures of the task: skills not picked up, agents not spawning, MCP not connecting, hooks broken.
+// Layer 0: deterministic, no LLM, no cost. Is the SDD flow wired in the project as it is installed?
+// Skills and sub-agents are read from where the installation puts them: the installer copies or the plugin sw.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { AGENTS } from './lib/agents.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { detectInstall } from './lib/install.mjs';
 import { mcpClient } from './lib/mcp.mjs';
-import { REPO, ROOT, SDD_SKILLS } from './lib/stages.mjs';
+import { KB, SDD_SKILLS } from './lib/stages.mjs';
 
-const KB = 'ShopwareDevKnowledgeBase';
-const lock = JSON.parse(readFileSync(join(ROOT, '.agents/sw-agentic-harness.lock'), 'utf8'));
+const ROOT = process.env.SDD_PROJECT ?? resolve(dirname(fileURLToPath(import.meta.url)), '../../../shopware-project');
+assert.ok(existsSync(ROOT), 'no Shopware project at ' + ROOT + ': create it and install the harness (README.md, Before a run)');
+let pluginList = null;
+try { pluginList = JSON.parse(execFileSync('claude', ['plugin', 'list', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { /* no claude CLI */ }
+
+const installs = ['claude', 'codex'].map((agent) => ({ agent, ...detectInstall({ root: ROOT, agent, pluginList }) }))
+    .filter((i) => i.mode && (!process.env.AGENT || process.env.AGENT === i.agent));
+
+const names = (dir, ext) => existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)) : [];
+const dirs = (dir) => existsSync(dir) ? readdirSync(dir) : [];
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+// Every sub-agent and skill any installation has: a name the SDD skills mention must exist for each of them.
+const ALL_AGENTS = new Set(installs.flatMap((i) => names(i.agentsDir, i.agentExt)));
+const ALL_SKILLS = new Set(installs.flatMap((i) => dirs(i.skillsDir)));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-// ah-rewire rewrites installed files so they run the repository's unit folders instead of the npm packages.
-// Such a copy differs from the lock by design: it carries the override note or a `node <unit>/<cli>` call.
-const WIRING = join(REPO, '.claude/skills/ah-rewire/reference/wiring.json');
-const wiring = existsSync(WIRING) ? JSON.parse(readFileSync(WIRING, 'utf8')) : null;
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-const rewired = (text) => Boolean(wiring) && ((wiring.overrideNote && text.includes(wiring.overrideNote)) ||
-    Object.values(wiring.units ?? {}).some((u) => u.cli && new RegExp('node \\S*' + esc(u.path) + '/' + esc(u.cli)).test(text)));
-const names = (dir, ext) => existsSync(join(ROOT, dir)) ? readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(ext)).map((f) => f.slice(0, -ext.length)) : [];
-const skillFiles = (dir) => {
-    const out = [];
-    const walk = (d) => { for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) e.isDirectory() ? walk(join(d, e.name)) : out.push(join(d, e.name)); };
-    walk(dir);
-    return out;
-};
-// Every sub-agent and skill the harness ships, whatever the agent: a name the SDD skills mention must exist for each agent.
-const dirs = (d) => existsSync(join(ROOT, d)) ? readdirSync(join(ROOT, d)) : [];
-const ALL_AGENTS = new Set([...names('.claude/agents', '.md'), ...names('.codex/agents', '.toml')]);
-const ALL_SKILLS = new Set([...dirs('.claude/skills'), ...dirs('.agents/skills')]);
-// Agents the harness was installed for in this project; AGENT narrows it to one.
-const installed = Object.values(AGENTS).filter((a) => lock.agents?.[a.host] && (!process.env.AGENT || process.env.AGENT === a.name));
 
-test('harness is installed for at least one agent', () => assert.ok(installed.length > 0, 'lock agents: ' + Object.keys(lock.agents ?? {}).join(', ')));
+test('harness is installed for at least one agent', () => assert.ok(installs.length > 0, 'no installer copy and no enabled plugin sw'));
 
-for (const agent of installed) {
-    test('[' + agent.name + '] harness install', async (t) => {
-
+for (const install of installs) {
+    test('[' + install.agent + '] harness install, ' + install.mode + ' mode', async (t) => {
         for (const skill of SDD_SKILLS) {
-            const dir = join(agent.skillsDir, skill);
+            const dir = join(install.skillsDir, skill);
             await t.test(skill + ': SKILL.md present with matching name', () => {
-                assert.ok(existsSync(join(ROOT, dir, 'SKILL.md')), dir + '/SKILL.md missing');
-                const fm = read(join(dir, 'SKILL.md')).split('---')[1] ?? '';
+                assert.ok(existsSync(join(dir, 'SKILL.md')), dir + '/SKILL.md missing');
+                const fm = readFileSync(join(dir, 'SKILL.md'), 'utf8').split('---')[1] ?? '';
                 assert.match(fm, new RegExp('^name:\\s*' + skill + '\\s*$', 'm'), 'frontmatter name is not ' + skill);
                 assert.match(fm, /^description:\s*\S/m, 'frontmatter has no description');
             });
-            if (!existsSync(join(ROOT, dir))) continue;
-            const files = skillFiles(dir);
-            const text = files.filter((f) => f.endsWith('.md')).map(read).join('\n');
+            if (!existsSync(dir)) continue;
+            const text = walk(dir).filter((f) => f.endsWith('.md')).map((f) => readFileSync(f, 'utf8')).join('\n');
             await t.test(skill + ': every reference file it names exists', () => {
                 // A reference may point into another skill named on the same line ("the sw-setup skill's reference/rows.md").
                 const missing = [];
                 for (const line of text.split('\n')) {
                     const others = line.match(/\bsw-[a-z]+(?:-[a-z]+)*\b/g) ?? [];
                     for (const r of line.match(/reference\/[\w./-]+\.md/g) ?? []) {
-                        const found = [dir, ...others.map((o) => join(agent.skillsDir, o))].some((d) => existsSync(join(ROOT, d, r)));
-                        if (!found) missing.push(r);
+                        if (![dir, ...others.map((o) => join(install.skillsDir, o))].some((d) => existsSync(join(d, r)))) missing.push(r);
                     }
                 }
                 assert.deepEqual([...new Set(missing)], []);
@@ -64,29 +54,26 @@ for (const agent of installed) {
             await t.test(skill + ': every sub-agent and skill it names is installed', () => {
                 const mentioned = [...new Set(text.match(/\bsw-[a-z]+(?:-[a-z]+)*\b/g) ?? [])];
                 const missing = mentioned.filter((n) =>
-                    (ALL_AGENTS.has(n) && !existsSync(join(ROOT, agent.agentsDir, n + agent.agentExt))) ||
-                    (ALL_SKILLS.has(n) && !existsSync(join(ROOT, agent.skillsDir, n, 'SKILL.md'))));
+                    (ALL_AGENTS.has(n) && !existsSync(join(install.agentsDir, n + install.agentExt))) ||
+                    (ALL_SKILLS.has(n) && !existsSync(join(install.skillsDir, n, 'SKILL.md'))));
                 assert.deepEqual(missing, []);
-            });
-            await t.test(skill + ': files match the harness lock (no drift)', () => {
-                const drift = [];
-                for (const f of files) {
-                    const entry = lock.files?.[f];
-                    if (!entry) { drift.push(f + ' (not in lock)'); continue; }
-                    const bytes = readFileSync(join(ROOT, f));
-                    const hash = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
-                    if (entry.hash !== hash && !rewired(bytes.toString('utf8'))) drift.push(f + ' (changed)');
-                }
-                assert.deepEqual(drift, []);
             });
         }
 
         await t.test('KB MCP server is declared for the agent', () => {
-            if (agent.name === 'claude') assert.ok(JSON.parse(read('.mcp.json')).mcpServers?.[KB], KB + ' missing from .mcp.json');
+            if (install.agent === 'claude') assert.ok(JSON.parse(read('.mcp.json')).mcpServers?.[KB], KB + ' missing from .mcp.json');
             else assert.match(read('.codex/config.toml'), new RegExp('^\\[mcp_servers\\.' + KB + '\\]', 'm'), KB + ' missing from .codex/config.toml');
         });
         await t.test('hook scripts referenced by the agent config exist', () => {
-            const cfg = agent.name === 'claude' ? read('.claude/settings.json') : read('.codex/hooks.json');
+            if (install.mode === 'plugin') {
+                const plugin = dirname(install.skillsDir);
+                const hooks = join(plugin, 'hooks');
+                const cfg = dirs(hooks).filter((f) => f.endsWith('.json')).map((f) => readFileSync(join(hooks, f), 'utf8')).join('\n');
+                const scripts = [...cfg.matchAll(/CLAUDE_PLUGIN_ROOT\}\/([\w./-]+\.mjs)/g)].map((m) => m[1]);
+                assert.deepEqual(scripts.filter((s) => !existsSync(join(plugin, s))), []);
+                return;
+            }
+            const cfg = install.agent === 'claude' ? read('.claude/settings.json') : read('.codex/hooks.json');
             const scripts = [...new Set(cfg.match(/\.(?:claude|codex)\/hooks\/[\w.-]+/g) ?? [])];
             assert.deepEqual(scripts.filter((s) => !existsSync(join(ROOT, s))), []);
         });

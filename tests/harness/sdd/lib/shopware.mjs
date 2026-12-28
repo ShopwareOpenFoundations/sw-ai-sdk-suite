@@ -14,9 +14,9 @@ export function storefront(root) {
     return 'http://127.0.0.1:8000';
 }
 
-export function sh(root, cmd, args, { allowFail = false, timeoutMs = 20 * 60_000, env = {} } = {}) {
+export function sh(root, cmd, args, { allowFail = false, timeoutMs = 20 * 60_000, env = {}, detached = false } = {}) {
     try {
-        return { code: 0, out: execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } }) };
+        return { code: 0, out: execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env }, detached }) };
     } catch (e) {
         if (!allowFail) throw new Error(`${cmd} ${args.join(' ')} failed:\n${e.stdout ?? ''}${e.stderr ?? ''}`);
         return { code: e.status ?? 1, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };

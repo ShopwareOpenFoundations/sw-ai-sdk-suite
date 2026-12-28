@@ -2,6 +2,8 @@
 
 Tests of the harness as a whole: each check starts headless agent sessions inside a Shopware project and judges what the agents did from the session transcript. They run by hand, never in CI: every session costs money (about 1 USD per Claude Code run) and needs a logged-in host. Tests of one unit live in that unit's folder.
 
+The SDD flow suite (the five `sw-*` skills as a chain, evidence collection and analysis) is in `sdd/`, with its own `sdd/README.md`. The rest of this file is about the other checks.
+
 ## Start a check
 
 1. `scripts/init-shopware-project.sh` creates `shopware-project/` (own git repository, SDK installed by `ah-rewire`).
