@@ -47,6 +47,9 @@ export const STAGES = [
     },
 ];
 
+// The KB tools that return knowledge. kb_status and list_docs do not show that the KB was used.
+export const KB_LOOKUPS = ['grep_docs', 'read_doc'];
+
 export const SDD_SKILLS = STAGES.map((s) => s.skill);
 
 // The feature's artefacts among project-relative paths, found by the fixed ticket key.

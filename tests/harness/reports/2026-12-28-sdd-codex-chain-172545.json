@@ -117,11 +117,11 @@
       "stage": "requirements",
       "kind": "flow",
       "status": "pass",
-      "reason": "10 successful KB call(s) of 10",
+      "reason": "9 successful KB search or read call(s) of 9",
       "evidence": {
-        "file": "stage-1-requirements/round-1/stream.jsonl",
-        "line": 14,
-        "toolCallId": "item_7"
+        "file": "stage-1-requirements/round-1/sessions/sub-1.jsonl",
+        "line": 46,
+        "toolCallId": "exec-7cc8ee32-f273-47f5-b48f-2f841db3d8cb"
       }
     },
     {
@@ -243,11 +243,11 @@
       "stage": "solution",
       "kind": "flow",
       "status": "pass",
-      "reason": "26 successful KB call(s) of 27",
+      "reason": "25 successful KB search or read call(s) of 26",
       "evidence": {
         "file": "stage-2-solution/round-1/stream.jsonl",
-        "line": 16,
-        "toolCallId": "item_8"
+        "line": 22,
+        "toolCallId": "item_11"
       }
     },
     {
@@ -379,7 +379,7 @@
       "stage": "implementation",
       "kind": "flow",
       "status": "pass",
-      "reason": "25 successful KB call(s) of 25",
+      "reason": "25 successful KB search or read call(s) of 25",
       "evidence": {
         "file": "stage-3-implementation/round-1/stream.jsonl",
         "line": 236,
@@ -526,11 +526,11 @@
       "stage": "verification",
       "kind": "flow",
       "status": "pass",
-      "reason": "24 successful KB call(s) of 24",
+      "reason": "23 successful KB search or read call(s) of 23",
       "evidence": {
-        "file": "stage-4-verification/round-1/stream.jsonl",
-        "line": 16,
-        "toolCallId": "item_8"
+        "file": "stage-4-verification/round-1/sessions/sub-1.jsonl",
+        "line": 31,
+        "toolCallId": "exec-8f45211e-12f1-477b-b064-f7a772614408"
       }
     },
     {
@@ -657,7 +657,7 @@
       "stage": "documentation",
       "kind": "flow",
       "status": "pass",
-      "reason": "2 successful KB call(s) of 3",
+      "reason": "2 successful KB search or read call(s) of 3",
       "evidence": {
         "file": "stage-5-documentation/round-1/stream.jsonl",
         "line": 16,
@@ -762,6 +762,32 @@
       "reason": "the page and the session of specs/SDD-1-free-shipping-note.md answer",
       "evidence": {
         "file": "editor/http.json"
+      }
+    }
+  ],
+  "failedCalls": [
+    {
+      "stage": "solution",
+      "round": 1,
+      "kind": "kb",
+      "name": "read_doc",
+      "reason": "Invalid input: section must match ^[a-z0-9-]{1,120}$",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl",
+        "line": 105,
+        "toolCallId": "item_53"
+      }
+    },
+    {
+      "stage": "documentation",
+      "round": 1,
+      "kind": "kb",
+      "name": "read_doc",
+      "reason": "Invalid input: section must match ^[a-z0-9-]{1,120}$",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/stream.jsonl",
+        "line": 23,
+        "toolCallId": "item_12"
       }
     }
   ],

@@ -78,12 +78,11 @@ const claude = {
             '--permission-mode', 'acceptEdits',
             '--allowedTools', allowed.join(','),
             '--max-budget-usd', String(budgetUsd),
-            // Only the project's MCP servers, so the run does not depend on personal connectors.
-            '--strict-mcp-config', '--mcp-config', join(cwd, '.mcp.json'),
             ...(model ? ['--model', model] : []),
+        // Claude loads the project's .mcp.json itself, as in a normal session; claude.ai connectors stay out.
         // Sub-agents run in the foreground: a headless run ends with the main turn, and a background
         // sub-agent still at work (a QA writing tests, say) would be cut off with it.
-        ], { cwd, stdoutFile, stderrFile, timeoutMs, env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' } });
+        ], { cwd, stdoutFile, stderrFile, timeoutMs, env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', ENABLE_CLAUDEAI_MCP_SERVERS: 'false' } });
     },
     // The session transcripts: the stream does not show that a slash command loaded its skill, the transcript does.
     saveSessions(streamFile, destDir) {

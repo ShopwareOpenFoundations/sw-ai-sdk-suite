@@ -119,16 +119,21 @@ Exit code: `0` every flow check passes, `1` a flow check fails, `2` none fails b
 | Check | Passes when |
 | --- | --- |
 | `input` | the previous stage's output is there |
-| `run` | each round ended with a result, exit 0, within the time limit. No end result is `unknown` |
+| `run` | each round ended with a result, exit 0. Stopped by the time or cost limit, an API outage or usage limit, or without an end result: `unknown` |
 | `discovered` | Claude: the skill is in the session's skill list (`sw:` prefix in plugin mode) |
 | `skill`, `skill.<name>` | the saved session shows the skill's instructions loaded, or its Skill call succeeded. A mentioned path or a failed read does not count |
-| `kb` | at least one KB call succeeded (stages 1 and 2 need one; others when they call it) |
+| `kb-status` | Claude, every round: the session started with the KB connected. Missing, disabled, failed or waiting for login fails; still connecting is `unknown` unless a KB call succeeded |
+| `kb` | at least one KB search or read (`grep_docs`, `read_doc`) succeeded (stages 1 and 2 need one; others when they search or read) |
 | `agent.<name>` | the needed sub-agent calls returned a successful result |
+| `agent-names` | listed only when it fails: the host rejected a sub-agent name, also when a later attempt worked |
 | `output` | the stage wrote its document, plugin, report or wiki page |
 | `editor` | the editor started as the installed skill starts it, and the page and the session answered |
 
 A call counts only when its own result shows it worked: Claude `tool_result` without `is_error` (for a background sub-agent
 its task notification), Codex item status, `exit_code`, `error` and the sub-agent rollout.
+
+A run stopped from outside the harness makes what it did not reach `unknown`, also the missing input of the next stage. What went
+wrong before the stop still fails. Every failed call is listed in the report under *Failed calls*.
 
 **Quality notes** never change the result: confidence and Ready state, AC coverage, document sections, write
 contracts, plugin active, PHPUnit, tests naming every AC, the note on a product page, verification verdict, wiki front matter
@@ -159,5 +164,7 @@ snippet values already HTML-escaped, so a value with `&` is shown double-escaped
 - Runs are unattended, so clarification questions are not exercised.
 - Claude Code runs with `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`: a headless run ends with the main turn.
 - Runs read the user's own `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, as any session does.
+- Claude Code loads the project's `.mcp.json` itself, so MCP servers from the user's own configuration load too. claude.ai
+  connectors are switched off, and the suite allows only the KB tools; the user's own permission settings still apply.
 - Host PHP: `bin/console` and PHPUnit run with `-d memory_limit=2G`.
 - Codex trusts the project for each run only; nothing is written to `~/.codex/config.toml`.

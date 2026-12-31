@@ -167,15 +167,35 @@
       }
     },
     {
+      "id": "1.kb-status.round-1",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-1-requirements/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "1.kb-status.round-2",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-1-requirements/round-2/stream.jsonl"
+      }
+    },
+    {
       "id": "1.kb",
       "stage": "requirements",
       "kind": "flow",
       "status": "pass",
-      "reason": "23 successful KB call(s) of 23",
+      "reason": "21 successful KB search or read call(s) of 21",
       "evidence": {
         "file": "stage-1-requirements/round-1/stream.jsonl",
-        "line": 19,
-        "toolCallId": "toolu_01C3c3rnd6or9xVSA2eiHU6z"
+        "line": 31,
+        "toolCallId": "toolu_01NNDvUFV9erduz44a8iU7Ey"
       }
     },
     {
@@ -332,15 +352,35 @@
       }
     },
     {
+      "id": "2.kb-status.round-1",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "2.kb-status.round-2",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-2-solution/round-2/stream.jsonl"
+      }
+    },
+    {
       "id": "2.kb",
       "stage": "solution",
       "kind": "flow",
       "status": "pass",
-      "reason": "22 successful KB call(s) of 23",
+      "reason": "20 successful KB search or read call(s) of 21",
       "evidence": {
         "file": "stage-2-solution/round-1/stream.jsonl",
-        "line": 22,
-        "toolCallId": "toolu_01X6MTbzzkDqhmhpmgdU9315"
+        "line": 24,
+        "toolCallId": "toolu_01MByC4YuDZ8fApmHXxPoYDR"
       }
     },
     {
@@ -487,11 +527,21 @@
       }
     },
     {
+      "id": "3.kb-status.round-1",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/stream.jsonl"
+      }
+    },
+    {
       "id": "3.kb",
       "stage": "implementation",
       "kind": "flow",
       "status": "pass",
-      "reason": "45 successful KB call(s) of 45",
+      "reason": "44 successful KB search or read call(s) of 44",
       "evidence": {
         "file": "stage-3-implementation/round-1/stream.jsonl",
         "line": 57,
@@ -643,15 +693,25 @@
       }
     },
     {
+      "id": "4.kb-status.round-1",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-4-verification/round-1/stream.jsonl"
+      }
+    },
+    {
       "id": "4.kb",
       "stage": "verification",
       "kind": "flow",
       "status": "pass",
-      "reason": "22 successful KB call(s) of 22",
+      "reason": "21 successful KB search or read call(s) of 21",
       "evidence": {
         "file": "stage-4-verification/round-1/stream.jsonl",
-        "line": 28,
-        "toolCallId": "toolu_01UMeXsK8zyUDz8i9rfjUj3u"
+        "line": 107,
+        "toolCallId": "toolu_01HDdc26VwY8A9SD3tkuNscH"
       }
     },
     {
@@ -781,11 +841,21 @@
       }
     },
     {
+      "id": "5.kb-status.round-1",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the KB MCP server is connected",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/stream.jsonl"
+      }
+    },
+    {
       "id": "5.kb",
       "stage": "documentation",
       "kind": "flow",
       "status": "pass",
-      "reason": "1 successful KB call(s) of 1",
+      "reason": "1 successful KB search or read call(s) of 1",
       "evidence": {
         "file": "stage-5-documentation/round-1/stream.jsonl",
         "line": 74,
@@ -890,6 +960,20 @@
       "reason": "the page and the session of specs/SDD-1-nota-spedizione-gratuita.md answer",
       "evidence": {
         "file": "editor/http.json"
+      }
+    }
+  ],
+  "failedCalls": [
+    {
+      "stage": "solution",
+      "round": 1,
+      "kind": "kb",
+      "name": "grep_docs",
+      "reason": "MCP error -32602: Input validation error: Invalid arguments for tool grep_docs: Too big: expected string to have <=256 characters at glob",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl",
+        "line": 189,
+        "toolCallId": "toolu_01Vpq1iHhNxQw6Vpky7FQ38e"
       }
     }
   ],

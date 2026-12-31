@@ -53,6 +53,13 @@ export function markdown(result, evidenceName) {
         '',
         ...table(quality),
         '',
+        '## Failed calls',
+        '',
+        'Every failed skill, sub-agent and KB call, also when a later one worked. The flow checks above decide the result.',
+        '',
+        ...(result.failedCalls.length ? ['| Stage | Round | Call | Reason | Evidence |', '| --- | --- | --- | --- | --- |',
+            ...result.failedCalls.map((c) => '| ' + [c.stage, c.round, c.kind + ' ' + (c.name ?? 'unknown'), c.reason.slice(0, 240), where(c.evidence)].map(cell).join(' | ') + ' |')] : ['None.']),
+        '',
         ...(result.collectionErrors.length ? ['## Collection errors', '', ...result.collectionErrors.map((e) => '- ' + cell(e.step) + ': ' + cell(e.error)), ''] : []),
     ].join('\n');
 }

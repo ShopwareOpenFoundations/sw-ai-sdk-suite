@@ -48,12 +48,14 @@ function subAgents(stage, fault) {
 
 // fault: skill, kb, agent -> true (the call fails); noResult (kb and agent calls have no result); noStream; noOutput;
 // agentError (Codex: the sub-agent's turn ends with an error); errorResult, noEnd, exitCode, timedOut (how the run ends);
-// kbText (the text of the failed KB answer); noInit (Claude: no init event); background: { notification } (Claude: sub-agents
+// cut: 'budget' | 'outage' (what stopped the run); rejected: a first sub-agent call with an unknown name, then the healthy ones;
+// kbTool (instead of grep_docs), kbExtra (a second KB call that fails), kbStatus (Claude: status in the init event, null: not listed);
+// agentErrorText (instead of a plain error); kbText (the text of the failed KB answer); noInit (Claude: no init event); background: { notification } (Claude: sub-agents
 // launched in the background, without tool_use_result). interrupted: collect was stopped while this round ran. verifiers: one entry per sub-agent of stage 4, { skill, shows:
 // 'own' | 'asked' | 'both', failed }. mode 'both': installer prompts, both kinds of skills in the session.
 function claudeRound(stage, mode, fault) {
     const ns = mode === 'plugin' ? 'sw:' : '';
-    const stream = [{ type: 'system', subtype: 'init', session_id: 's-' + stage.key, model: 'test-model', skills: mode === 'both' ? [...SDD_SKILLS, ...SDD_SKILLS.map((s) => 'sw:' + s)] : SDD_SKILLS.map((s) => ns + s), mcp_servers: [{ name: KB, status: 'connected' }] }];
+    const stream = [{ type: 'system', subtype: 'init', session_id: 's-' + stage.key, model: 'test-model', skills: mode === 'both' ? [...SDD_SKILLS, ...SDD_SKILLS.map((s) => 'sw:' + s)] : SDD_SKILLS.map((s) => ns + s), mcp_servers: fault.kbStatus === null ? [] : [{ name: KB, status: fault.kbStatus ?? 'connected' }] }];
     let n = 0;
     const call = (name, input, failed, result, meta, parent) => {
         const id = 'toolu_' + stage.n + '_' + (++n);
@@ -63,7 +65,10 @@ function claudeRound(stage, mode, fault) {
         return id;
     };
     for (const s of SKILL_CALLS[stage.key] ?? []) call('Skill', { skill: ns + s }, fault.skill, 'Launching skill: ' + s, { success: !fault.skill });
-    if (stage.kb) call('mcp__' + KB + '__grep_docs', { pattern: 'x' }, fault.kb, '{"files":[]}');
+    if (stage.kb || fault.kbTool) call('mcp__' + KB + '__' + (fault.kbTool ?? 'grep_docs'), { pattern: 'x' }, fault.kb, '{"files":[]}');
+    if (fault.kbExtra) call('mcp__' + KB + '__read_doc', { path: 'x' }, true);
+    if (fault.rejected) stream.push({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_rejected', name: 'Agent', input: { subagent_type: 'sw-unknown' } }] } },
+        { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_rejected', is_error: true, content: "Agent type 'sw-unknown' not found. Available agents: general-purpose" }] } });
     for (const a of subAgents(stage, fault)) {
         const input = { subagent_type: a.role === 'general-purpose' ? a.role : ns + a.role };
         if (a.skill && a.shows !== 'own') input.prompt = 'invoke the Skill tool with skill ' + ns + a.skill;
@@ -72,7 +77,9 @@ function claudeRound(stage, mode, fault) {
         if (bg?.notification) stream.push({ type: 'system', subtype: 'task_notification', tool_use_id: id, status: bg.notification });
         if (a.skill && a.shows !== 'asked') call('Skill', { skill: ns + a.skill }, false, 'Launching skill: ' + a.skill, { success: true }, id);
     }
-    if (!fault.noEnd) stream.push({ type: 'result', subtype: fault.errorResult ? 'error_during_execution' : 'success', is_error: Boolean(fault.errorResult), result: 'done', total_cost_usd: 1 });
+    if (fault.cut === 'budget') stream.push({ type: 'result', subtype: 'error_max_budget_usd', is_error: true, total_cost_usd: 3 });
+    else if (fault.cut === 'outage') stream.push({ type: 'result', subtype: 'success', is_error: true, api_error_status: 529, result: 'API Error: 529 Overloaded' });
+    else if (!fault.noEnd) stream.push({ type: 'result', subtype: fault.errorResult ? 'error_during_execution' : 'success', is_error: Boolean(fault.errorResult), result: 'done', total_cost_usd: 1 });
     // A failed slash command leaves the typed command in the transcript, but no skill instructions.
     const transcript = [{ type: 'user', message: { content: '<command-name>/' + ns + stage.skill + '</command-name>' } }];
     if (!fault.skill) transcript.push({ type: 'user', isMeta: true, message: { content: [{ type: 'text', text: 'Base directory for this skill: /x/skills/' + stage.skill + '\n\n# ' + stage.skill }] } });
@@ -92,11 +99,13 @@ function codexRound(stage, mode, fault) {
     for (const s of SKILL_CALLS[stage.key] ?? []) {
         item({ type: 'command_execution', command: 'cat .agents/skills/' + s + '/SKILL.md', exit_code: fault.skill ? 1 : 0, status: fault.skill ? 'failed' : 'completed', aggregated_output: fault.skill ? 'cat: no such file' : '---\nname: ' + s + '\n---\n' });
     }
-    if (stage.kb) {
-        const call = { type: 'mcp_tool_call', server: KB, tool: 'grep_docs' };
+    if (stage.kb || fault.kbTool) {
+        const call = { type: 'mcp_tool_call', server: KB, tool: fault.kbTool ?? 'grep_docs' };
         if (fault.noResult) stream.push({ type: 'item.started', item: { id: 'kb', ...call, status: 'in_progress' } });
         else item({ ...call, status: fault.kb ? 'failed' : 'completed', error: fault.kb ? { message: fault.kbText ?? 'no answer' } : null, result: { content: [] } });
     }
+    if (fault.kbExtra) item({ type: 'mcp_tool_call', server: KB, tool: 'read_doc', status: 'failed', error: { message: 'failed' } });
+    if (fault.rejected) rollout.push({ type: 'response_item', payload: { type: 'function_call_output', call_id: 'call_rejected', output: "unknown agent_type 'sw-unknown'" } });
     for (const [i, a] of subAgents(stage, fault).entries()) {
         const child = main + '-child-' + i;
         const prompt = a.skill && a.shows !== 'own' ? 'run the skill ' + a.skill : null;
@@ -104,12 +113,13 @@ function codexRound(stage, mode, fault) {
         if (a.failed) continue;
         const events = [{ type: 'session_meta', payload: { id: child, agent_role: a.role } }];
         if (a.skill && a.shows !== 'asked') events.push({ type: 'event_msg', payload: { type: 'item_completed', thread_id: child, item: skillRead(a.skill) } });
-        const end = fault.agentError ? { last_agent_message: null, error: { message: 'stream disconnected' } } : { last_agent_message: 'done' };
+        const end = fault.agentError ? { last_agent_message: null, error: { message: fault.agentErrorText ?? 'invalid request' } } : { last_agent_message: 'done' };
         if (!fault.noResult) events.push({ type: 'event_msg', payload: { type: 'task_complete', ...end } });
         sessions.push({ name: child + '.jsonl', thread: child, main: false, events });
     }
     item({ type: 'agent_message', text: 'done' });
-    if (fault.errorResult) stream.push({ type: 'turn.failed', error: { message: 'failed' } });
+    if (fault.cut) stream.push({ type: 'turn.failed', error: { message: 'stream disconnected before completion' } });
+    else if (fault.errorResult) stream.push({ type: 'turn.failed', error: { message: 'failed' } });
     else if (!fault.noEnd) stream.push({ type: 'turn.completed', usage: { input_tokens: 10, output_tokens: 1 } });
     sessions.unshift({ name: main + '.jsonl', thread: main, main: true, events: rollout });
     return { stream, sessions };

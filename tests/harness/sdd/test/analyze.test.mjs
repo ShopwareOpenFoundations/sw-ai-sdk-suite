@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { analyze } from '../lib/analyze.mjs';
 import { markdown } from '../lib/report.mjs';
 import { STAGES, VERIFIERS } from '../lib/stages.mjs';
@@ -83,8 +85,8 @@ test('codex: the installer mode is recorded', (t) => {
 });
 
 for (const agent of ['claude', 'codex']) {
-    test(agent + ': a run that ends in an error, with a non-zero exit or at the time limit is a flow failure', (t) => {
-        for (const fault of [{ errorResult: true }, { exitCode: 1 }, { exitCode: null }, { timedOut: true }]) {
+    test(agent + ': a run that ends in an error or with a non-zero exit is a flow failure', (t) => {
+        for (const fault of [{ errorResult: true }, { exitCode: 1 }, { exitCode: null }]) {
             const result = analyze(evidence(t, { agent, faults: { requirements: fault } }));
             assert.equal(check(result, '1.run.round-1').status, 'fail', JSON.stringify(fault));
             assert.equal(check(result, '1.run.round-1').kind, 'flow');
@@ -104,8 +106,28 @@ for (const agent of ['claude', 'codex']) {
 test('codex: a sub-agent whose turn ends with an error did not succeed', (t) => {
     const result = analyze(evidence(t, { agent: 'codex', stages: ['requirements'], faults: { requirements: { agentError: true } } }));
     assert.equal(check(result, '1.agent.product-manager').status, 'fail');
-    assert.match(check(result, '1.agent.product-manager').reason, /stream disconnected/);
+    assert.match(check(result, '1.agent.product-manager').reason, /invalid request/);
     assert.equal(result.exitCode, 1);
+});
+
+test('codex: a sub-agent stopped by an API outage is unknown', (t) => {
+    const result = analyze(evidence(t, { agent: 'codex', stages: ['requirements'], faults: { requirements: { agentError: true, agentErrorText: 'stream disconnected before completion' } } }));
+    assert.equal(check(result, '1.agent.product-manager').status, 'unknown');
+    assert.equal(result.exitCode, 2);
+});
+
+test('claude: the KB status is checked at the start of every stage', (t) => {
+    const cases = [['connected', 'pass'], [null, 'fail'], ['disabled', 'fail'], ['needs-auth', 'fail'], ['failed', 'fail'], ['pending', 'unknown']];
+    for (const [kbStatus, status] of cases) {
+        for (const [n, stage] of [[3, 'implementation'], [4, 'verification'], [5, 'documentation']]) {
+            const result = analyze(evidence(t, { stages: [stage], faults: { [stage]: { kbStatus } } }));
+            assert.equal(check(result, n + '.kb-status.round-1').status, status, stage + ' ' + kbStatus);
+            assert.equal(check(result, n + '.kb'), undefined);
+            assert.equal(result.exitCode, { pass: 0, fail: 1, unknown: 2 }[status]);
+        }
+    }
+    const later = analyze(evidence(t, { stages: ['requirements'], faults: { requirements: { kbStatus: 'pending' } } }));
+    assert.equal(check(later, '1.kb-status.round-1').status, 'pass');
 });
 
 test('claude: a session with both copies is not a plugin chain', (t) => {
@@ -174,11 +196,50 @@ for (const agent of ['claude', 'codex']) {
         assert.equal(result.exitCode, 2);
     });
 
-    test(agent + ': the time limit is still a failure', (t) => {
-        const result = analyze(evidence(t, { agent, stages: ['requirements'], faults: { requirements: { ...cut, interrupted: false, timedOut: true } } }));
-        assert.equal(check(result, '1.run.round-1').status, 'fail');
-        assert.equal(check(result, '1.output').status, 'fail');
-        assert.equal(result.exitCode, 1);
+    test(agent + ': a run stopped by a limit or an API outage is unknown with the reason', (t) => {
+        const stopped = { exitCode: 1, noOutput: true, noResult: true };
+        const faults = [[{ ...stopped, exitCode: null, noEnd: true, timedOut: true }, /time limit/], [{ ...stopped, cut: 'outage' }, /API outage/]];
+        if (agent === 'claude') faults.push([{ ...stopped, cut: 'budget' }, /cost limit/]);
+        for (const [fault, reason] of faults) {
+            const result = analyze(evidence(t, { agent, stages: ['requirements'], faults: { requirements: fault } }));
+            assert.match(check(result, '1.run.round-1').reason, reason);
+            for (const id of ['1.run.round-1', '1.kb', '1.agent.product-manager', '1.output']) assert.equal(check(result, id).status, 'unknown', id + ' ' + reason);
+            assert.equal(rating(result, 'sw-design-requirements'), 'unknown');
+            assert.equal(result.exitCode, 2);
+        }
+    });
+
+    test(agent + ': the missing input after a stopped run is unknown, after a finished one a failure', (t) => {
+        for (const [fault, status] of [[{ timedOut: true, noOutput: true }, 'unknown'], [{ noOutput: true }, 'fail']]) {
+            const dir = evidence(t, { agent, stages: ['requirements', 'solution'], faults: { requirements: fault } });
+            const path = join(dir, 'manifest.json'), manifest = JSON.parse(readFileSync(path, 'utf8'));
+            Object.assign(manifest.stages[1], { inputs: [{ kind: 'prd', present: false, path: null }], notStarted: 'missing input: prd', rounds: [] });
+            writeFileSync(path, JSON.stringify(manifest));
+            assert.equal(check(analyze(dir), '2.input').status, status);
+        }
+    });
+
+    test(agent + ': a rejected sub-agent name fails, also when a later call works or the run is stopped', (t) => {
+        for (const fault of [{ rejected: true }, { rejected: true, timedOut: true }]) {
+            const result = analyze(evidence(t, { agent, stages: ['requirements'], faults: { requirements: fault } }));
+            assert.equal(check(result, '1.agent.product-manager').status, 'pass');
+            assert.equal(check(result, '1.agent-names').status, 'fail');
+            assert.match(check(result, '1.agent-names').reason, /sw-unknown/);
+            assert.equal(rating(result, 'sw-design-requirements'), 'partly broken');
+        }
+    });
+
+    test(agent + ': kb_status alone does not show that the KB was used', (t) => {
+        const run = (stage) => analyze(evidence(t, { agent, stages: [stage], faults: { [stage]: { kbTool: 'kb_status' } } }));
+        assert.equal(check(run('requirements'), '1.kb').status, 'fail');
+        assert.equal(check(run('documentation'), '5.kb'), undefined);
+    });
+
+    test(agent + ': other failed calls are listed and do not change the result', (t) => {
+        const result = analyze(evidence(t, { agent, stages: ['requirements'], faults: { requirements: { kbExtra: true } } }));
+        assert.equal(result.exitCode, 0);
+        assert.deepEqual(result.failedCalls.map((c) => [c.stage, c.kind, c.name]), [['requirements', 'kb', 'read_doc']]);
+        assert.match(markdown(result, 'x'), /## Failed calls[\s\S]*\| kb read_doc \|/);
     });
 }
 

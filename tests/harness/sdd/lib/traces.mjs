@@ -1,9 +1,11 @@
 // Reads the saved streams and session files of one run round into one shape. Pure reading: no verdicts.
 //
 // { complete, init, calls: [{ kind: 'skill'|'kb'|'agent', name, ok: true|false|null, detail, ref }],
-//   loads: [{ skill, ref }], loadEvidence, model, costUsd, tokens, isError, finalText, problems: [] }
+//   loads: [{ skill, ref }], loadEvidence, model, costUsd, tokens, isError, cut, finalText, problems: [] }
 //
 // ok is true only when the call's own result shows it worked, false when it shows a failure, null when there is no result.
+// An agent call also has rejected: true when the host does not know the sub-agent name.
+// cut says what stopped the run from outside the harness (cost limit, API outage), else null.
 // ref points at the evidence: { file, line, toolCallId }.
 import { KB } from './stages.mjs';
 
@@ -28,7 +30,12 @@ function errorInContent(text) {
     try { const j = JSON.parse(t); return Boolean(j.isError || j.is_error || j.error); } catch { return false; }
 }
 
-const empty = () => ({ complete: false, init: null, calls: [], loads: [], loadEvidence: false, model: null, costUsd: null, tokens: null, isError: false, finalText: '', problems: [] });
+// The API did not answer or its usage limit was reached. Only error texts are matched against this.
+const OUTAGE = /API Error: (?:429|5\d\d)\b|API Error:.*(?:connection|timed out|overloaded)|overloaded_error|stream disconnected|exceeded retry limit|hit your usage limit|model is at capacity|unexpected status (?:429|5\d\d)\b|error sending request/i;
+const outage = (text) => OUTAGE.test(text) ? 'API outage or usage limit: ' + text : null;
+const REJECTED = /Agent type '[^']*' not found|unknown agent_type|agent type is currently not available/;
+
+const empty = () => ({ complete: false, init: null, calls: [], loads: [], loadEvidence: false, model: null, costUsd: null, tokens: null, isError: false, cut: null, finalText: '', problems: [] });
 
 export function readClaude(read, round) {
     const out = empty();
@@ -44,6 +51,8 @@ export function readClaude(read, round) {
             out.isError = Boolean(e.is_error) || String(e.subtype).startsWith('error');
             out.finalText = e.result ?? e.subtype ?? '';
             out.costUsd = e.total_cost_usd ?? out.costUsd;
+            out.cut = !out.isError ? null : e.subtype === 'error_max_budget_usd' ? 'cost limit of the suite'
+                : e.api_error_status === 429 || e.api_error_status >= 500 ? 'API outage or usage limit: ' + out.finalText : outage(out.finalText);
         }
         const content = Array.isArray(e.message?.content) ? e.message.content : [];
         for (const c of content) {
@@ -66,6 +75,11 @@ export function readClaude(read, round) {
                     || (call.kind !== 'skill' && errorInContent(text));
                 call.ok = !failed;
                 call.detail = failed ? text : 'ok';
+                if (failed && call.kind === 'agent') {
+                    call.rejected = REJECTED.test(text);
+                    // Stopped by the API: that says nothing about the sub-agent.
+                    if (!call.rejected && outage(text)) { call.ok = null; call.detail = outage(text); }
+                }
                 // A background launch only says that the sub-agent started.
                 const launched = meta?.status ? meta.status !== 'completed' : call.background || text.startsWith('Async agent launched');
                 if (!failed && call.kind === 'agent' && launched) { call.ok = null; call.detail = meta?.status ?? 'launched in the background'; call.pending = true; }
@@ -133,7 +147,7 @@ export function readCodex(read, round) {
         const item = e.item;
         const ref = { file: round.stream, line, toolCallId: item?.id };
         if (e.type === 'turn.completed') { out.complete = true; tokens += (e.usage?.input_tokens ?? 0) + (e.usage?.output_tokens ?? 0); }
-        if (e.type === 'turn.failed') { out.complete = true; out.isError = true; out.finalText = e.error?.message ?? 'turn failed'; }
+        if (e.type === 'turn.failed') { out.complete = true; out.isError = true; out.finalText = e.error?.message ?? 'turn failed'; out.cut = outage(out.finalText); }
         if (!item) continue;
         if (e.type === 'item.started' && item.type === 'mcp_tool_call' && item.server === KB) open.set(item.id, { kind: 'kb', name: item.tool, ok: null, detail: 'started, never completed', ref });
         if (e.type !== 'item.completed') continue;
@@ -167,6 +181,8 @@ export function readCodex(read, round) {
             const p = end.e.payload;
             ok = p.type === 'task_complete' && !p.error;
             detail = p.error ? String(p.error.message ?? JSON.stringify(p.error)) : p.message ?? p.type;
+            // Stopped by the API: that says nothing about the sub-agent.
+            if (!ok && outage(detail)) { ok = null; detail = outage(detail); }
         }
         // The skills this thread loaded itself: a forked rollout also repeats its parent's history.
         const loaded = new Set();
@@ -177,6 +193,19 @@ export function readCodex(read, round) {
             if (item?.type === 'CommandExecution') for (const name of skillsRead(item.command, item.exit_code, item.status, item.aggregated_output)) loaded.add(name);
         }
         out.calls.push({ kind: 'agent', name: role === null ? null : bare(role), ok, detail, loaded, asked: s.asked ?? '', ref: end ? { file: r.file, line: end.line, toolCallId: s.ref.toolCallId } : s.ref });
+    }
+
+    // The stream shows a rejected sub-agent name only as a failed spawn; the rollout has the reason.
+    // A forked rollout repeats its parent's history, so each call counts once.
+    const rejected = new Set();
+    for (const r of rollouts.values()) {
+        for (const { e, line } of r.l) {
+            if (e.type !== 'response_item' || e.payload?.type !== 'function_call_output' || rejected.has(e.payload.call_id)) continue;
+            const text = typeof e.payload.output === 'string' ? e.payload.output : textOf(e.payload.output?.content ?? e.payload.output);
+            if (!/^\s*(?:unknown agent_type|agent type is currently not available)/.test(text)) continue;
+            rejected.add(e.payload.call_id);
+            out.calls.push({ kind: 'agent', name: text.match(/agent_type '([^']+)'/)?.[1] ?? null, ok: false, rejected: true, detail: text, asked: '', ref: { file: r.file, line, toolCallId: e.payload.call_id } });
+        }
     }
 
     for (const r of rollouts.values()) {

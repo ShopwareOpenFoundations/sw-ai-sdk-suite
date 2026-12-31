@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { acIds, metaTable, openQuestions } from './markdown.mjs';
 import { readers } from './traces.mjs';
-import { FEATURE, KB, NOTE, READY, STAGES, featureFiles } from './stages.mjs';
+import { FEATURE, KB, KB_LOOKUPS, NOTE, READY, STAGES, featureFiles } from './stages.mjs';
 import { outside } from './workspace.mjs';
 
 export const EVIDENCE_FORMAT = 1;
@@ -40,12 +40,14 @@ function skillLoaded(traces, skill, every) {
     return (every ? first(FAIL) ?? first(UNKNOWN) : first(PASS) ?? first(UNKNOWN)) ?? rounds[0];
 }
 
-// A run that ended in an error, with a non-zero exit or at the time limit fails; one without an end result is unknown.
+// A run that ended in an error or with a non-zero exit fails. One stopped from outside the harness (time or cost limit,
+// API outage, interruption) or without an end result is unknown.
 function runEnd(round, t) {
     if (round.interrupted) return res(UNKNOWN, 'the agent was stopped by the interruption', t.ref);
+    if (t.cut) return res(UNKNOWN, 'the run was stopped: ' + t.cut, t.ref);
     const exit = round.exitCode;
-    if (t.isError || round.timedOut || (exit !== undefined && exit !== 0)) {
-        const why = round.timedOut ? 'time limit' : t.isError ? 'error result' : 'exit ' + exit;
+    if (t.isError || (exit !== undefined && exit !== 0)) {
+        const why = t.isError ? 'error result' : 'exit ' + exit;
         return res(FAIL, 'run ended with an error (' + why + ')' + (t.finalText ? ': ' + t.finalText : ''), t.ref);
     }
     if (!t.complete || exit === undefined) return res(UNKNOWN, t.problems[0] ?? 'the run has no end result', t.ref);
@@ -65,6 +67,19 @@ function calls(traces, kind, count, what, named) {
     const gap = traces.find((t) => !t.complete || t.problems.length);
     if (gap) return res(UNKNOWN, counted + '; ' + (gap.problems[0] ?? 'the run has no end result'), where);
     return res(FAIL, counted + (bad ? ': ' + bad.detail : all.length ? '' : ': none was made'), where);
+}
+
+// The KB server as the session started with it. A call that worked settles a server that was still connecting.
+function kbStatus(t) {
+    if (!t.init) return res(UNKNOWN, 'the stream has no init event', t.ref);
+    if (!Array.isArray(t.init.mcp_servers)) return res(UNKNOWN, 'the init event lists no MCP servers', t.ref);
+    const status = t.init.mcp_servers.find((s) => s.name === KB)?.status;
+    if (!status) return res(FAIL, 'the session has no KB MCP server: missing or disabled', t.ref);
+    if (status === 'connected') return res(PASS, 'the KB MCP server is connected', t.ref);
+    if (['failed', 'needs-auth', 'disabled'].includes(status)) return res(FAIL, 'KB MCP server status at the start: ' + status, t.ref);
+    const ok = t.calls.find((c) => c.kind === 'kb' && c.ok === true);
+    return ok ? res(PASS, 'KB MCP server status at the start: ' + status + ', a later call succeeded', ok.ref)
+        : res(UNKNOWN, 'KB MCP server status at the start: ' + status + ', no call succeeded', t.ref);
 }
 
 // One successful sub-agent for each verifier skill. A sub-agent is attributed by the one verifier skill it loaded
@@ -98,13 +113,15 @@ const OUTPUT = {
 };
 const WIKI_PAGE = /^docs\/project-wiki\/domains\/[\w-]+\/(storefront|administration)\/[\w-]+\.md$/;
 
-function flowChecks(stage, record, traces, changes, mode, agent) {
+// cutOutputs: what earlier stages could not write because their run was stopped.
+function flowChecks(stage, record, traces, changes, mode, agent, cutOutputs) {
     const list = [];
     const add = (name, r) => list.push({ id: stage.n + '.' + name, stage: stage.key, kind: 'flow', ...r });
     const manifest = { file: 'manifest.json' };
     if (stage.needs.length) {
         const absent = (record.inputs ?? []).filter((i) => !i.present).map((i) => i.kind);
         add('input', !record.inputs ? res(UNKNOWN, 'inputs not recorded', manifest)
+            : absent.length && absent.every((k) => cutOutputs.has(k)) ? res(UNKNOWN, 'missing input: ' + absent.join(', ') + '; the run that writes it was stopped', manifest)
             : verdict(!absent.length, absent.length ? 'missing input: ' + absent.join(', ') : 'the input of the previous stage is there', manifest));
     }
     if (record.notStarted) return list;
@@ -121,18 +138,21 @@ function flowChecks(stage, record, traces, changes, mode, agent) {
     }
     add('skill', skillLoaded(traces, stage.skill, true));
 
-    const down = traces.find((t) => (t.init?.mcp_servers ?? []).some((s) => s.name === KB && s.status === 'failed'));
-    if (down) add('kb', res(FAIL, 'the KB MCP server failed to start', down.ref));
-    else if (stage.kb || traces.some((t) => t.calls.some((c) => c.kind === 'kb'))) add('kb', calls(traces, 'kb', 1, 'KB'));
+    // Codex does not report the state of its MCP servers.
+    if (agent === 'claude') for (const [i, t] of traces.entries()) add('kb-status.round-' + (i + 1), kbStatus(t));
+    if (stage.kb || traces.some((t) => t.calls.some((c) => c.kind === 'kb' && KB_LOOKUPS.includes(c.name)))) add('kb', calls(traces, 'kb', 1, 'KB search or read', KB_LOOKUPS));
 
+    // A name the host does not know is a wiring error, also when a later attempt works.
+    const rejected = traces.flatMap((t) => t.calls.filter((c) => c.rejected));
+    if (rejected.length) add('agent-names', res(FAIL, rejected.length + ' sub-agent call(s) with a rejected name: ' + rejected[0].detail, rejected[0].ref));
     for (const a of stage.agents) add('agent.' + a.id, a.each ? eachVerifier(traces, a.each) : calls(traces, 'agent', a.count ?? 1, a.any ? a.any.join(' or ') : 'sub-agent', a.any));
     for (const skill of stage.skills) add('skill.' + skill, skillLoaded(traces, skill, false));
 
     const [label, find] = OUTPUT[stage.output];
     const found = changes && find(changes);
-    const cut = !found && (record.rounds ?? []).some((r) => r.interrupted);
+    const cut = !found && traces.some((t) => t.cut);
     add('output', !changes ? res(UNKNOWN, 'file changes not collected', manifest)
-        : cut ? res(UNKNOWN, 'not written before the interruption: ' + label, { file: record.changes })
+        : cut ? res(UNKNOWN, 'not written before the run was stopped: ' + label, { file: record.changes })
         : verdict(Boolean(found), found ? label + ': ' + found : 'not written by this stage: ' + label, { file: record.changes }));
     return list;
 }
@@ -346,6 +366,12 @@ function scrub(value, clean, key) {
     return value;
 }
 
+// A round stopped from outside the harness is cut off, not failed: what it did not do yet is unknown.
+function cutOff(round, t) {
+    const cut = round.interrupted ? 'interruption' : round.timedOut ? 'time limit of the suite' : t.cut;
+    return cut ? Object.assign(t, { cut, complete: false, isError: false, problems: ['the run was stopped: ' + cut, ...t.problems] }) : t;
+}
+
 export function analyze(dir) {
     const read = reader(dir);
     const json = (rel) => { const t = rel ? read(rel) : null; if (t === null) return null; try { return JSON.parse(t); } catch { return null; } };
@@ -356,9 +382,7 @@ export function analyze(dir) {
     if (!trace) throw new Error('unknown agent in manifest.json: ' + manifest.agent);
 
     const byKey = new Map(manifest.stages.map((s) => [s.key, s]));
-    const traces = new Map(manifest.stages.map((s) => [s.key, (s.rounds ?? []).map((r) => Object.assign(trace(read, r), { ref: { file: r.stream } },
-        // An interrupted round is cut off, not failed: what it did not do yet is unknown.
-        r.interrupted ? { complete: false, isError: false } : null))]));
+    const traces = new Map(manifest.stages.map((s) => [s.key, (s.rounds ?? []).map((r) => cutOff(r, Object.assign(trace(read, r), { ref: { file: r.stream } })))]));
     const all = [...traces.values()].flat();
 
     // What a session really loaded, from the first init event: stronger than the files looked at before the run.
@@ -372,12 +396,13 @@ export function analyze(dir) {
     if (observed === 'both') disagreements.push('the session listed both the installer copies (sw-*) and the plugin skills (sw:sw-*)');
     else if (observed && observed !== detected) disagreements.push('before the run the files said ' + detected + ', the session loaded the ' + observed + ' skills');
 
-    const checks = [];
+    const checks = [], cutOutputs = new Set();
     for (const stage of STAGES.filter((s) => manifest.stagesRequested.includes(s.key))) {
         const record = byKey.get(stage.key);
         if (!record) { checks.push({ id: stage.n + '.run', stage: stage.key, kind: 'flow', status: UNKNOWN, reason: 'the stage did not run', evidence: { file: 'manifest.json' } }); continue; }
         const changes = json(record.changes);
-        checks.push(...flowChecks(stage, record, traces.get(stage.key), changes, mode, manifest.agent), ...qualityChecks(stage, record, traces.get(stage.key), changes, read, json));
+        checks.push(...flowChecks(stage, record, traces.get(stage.key), changes, mode, manifest.agent, cutOutputs), ...qualityChecks(stage, record, traces.get(stage.key), changes, read, json));
+        if (traces.get(stage.key).some((t) => t.cut)) cutOutputs.add(stage.output);
     }
     const editor = editorCheck(manifest.editor, read, json);
     checks.push(editor);
@@ -402,6 +427,8 @@ export function analyze(dir) {
         skills: STAGES.map((s) => ({ skill: s.skill, rating: rate(s, byKey.get(s.key), checks), rounds: byKey.get(s.key)?.rounds?.map((r) => ({ round: r.round, answers: r.answers.map((a) => a.id) })) ?? [] })),
         specsEditor: editor.status === PASS ? 'works' : editor.status === FAIL ? 'does not work' : 'unknown',
         checks,
+        failedCalls: STAGES.flatMap((s) => (traces.get(s.key) ?? []).flatMap((t, i) => t.calls.filter((c) => c.ok === false)
+            .map((c) => ({ stage: s.key, round: i + 1, kind: c.kind, name: c.name, reason: c.detail, evidence: c.ref })))),
         collectionErrors: [...(manifest.collectionErrors ?? []), ...manifest.stages.flatMap((s) => (s.collectionErrors ?? []).map((e) => ({ step: 'stage ' + s.n + ': ' + e.step, error: e.error })))],
     }, sanitizer(manifest));
 }
