@@ -138,11 +138,18 @@ volumes:
     db-data:
 COMPOSE
 fi
+docker compose up -d --wait database
+# The compose file of shopware/production publishes the database on a random host port; read the real one.
+DB_HOST_PORT="$(docker compose port database 3306 | sed 's/.*://')"
+# Healthy inside the container comes before the published port answers from the host: wait for it.
+for _ in $(seq 1 30); do
+  php -r 'try { new PDO("mysql:host=127.0.0.1;port=" . $argv[1], "root", "root"); } catch (Throwable $e) { exit(1); }' "${DB_HOST_PORT:-$DB_PORT}" && break
+  sleep 2
+done
 cat >> .env.local <<ENV
-DATABASE_URL=mysql://root:root@127.0.0.1:${DB_PORT}/shopware
+DATABASE_URL=mysql://root:root@127.0.0.1:${DB_HOST_PORT:-$DB_PORT}/shopware
 APP_URL=http://127.0.0.1:${APP_PORT}
 ENV
-docker compose up -d --wait database
 
 step "bin/console system:install --basic-setup"
 bin/console system:install --create-database --basic-setup --no-interaction

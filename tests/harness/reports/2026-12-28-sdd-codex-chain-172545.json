@@ -1,0 +1,795 @@
+{
+  "format": 1,
+  "run": {
+    "agent": "codex",
+    "cliVersion": "codex-cli 0.179.0",
+    "model": "gpt-6.2-astra",
+    "shopwareVersion": "v6.7.17.1",
+    "harnessVersion": "0.1.21",
+    "pluginVersion": null,
+    "commit": "6fe1f4b332d3be480fcbdd4c47fe8156446ac66b",
+    "commitDirty": true,
+    "suiteVersion": "2.0.0",
+    "scope": "chain",
+    "stages": [
+      "requirements",
+      "solution",
+      "implementation",
+      "verification",
+      "documentation"
+    ],
+    "startedAt": "2026-12-28T17:25:45.135Z",
+    "endedAt": "2026-12-28T18:03:22.977Z",
+    "costUsd": null,
+    "tokens": 7970137
+  },
+  "installMode": {
+    "mode": "installer",
+    "detected": "installer",
+    "observed": null,
+    "sources": {
+      "lock": "installer",
+      "installerCopies": 5
+    },
+    "disagreements": []
+  },
+  "fullPluginChain": false,
+  "flow": "pass",
+  "exitCode": 0,
+  "skills": [
+    {
+      "skill": "sw-design-requirements",
+      "rating": "alive",
+      "rounds": [
+        {
+          "round": 1,
+          "answers": []
+        }
+      ]
+    },
+    {
+      "skill": "sw-design-solution",
+      "rating": "alive",
+      "rounds": [
+        {
+          "round": 1,
+          "answers": []
+        }
+      ]
+    },
+    {
+      "skill": "sw-implement-feature",
+      "rating": "alive",
+      "rounds": [
+        {
+          "round": 1,
+          "answers": []
+        }
+      ]
+    },
+    {
+      "skill": "sw-verify-feature",
+      "rating": "alive",
+      "rounds": [
+        {
+          "round": 1,
+          "answers": []
+        }
+      ]
+    },
+    {
+      "skill": "sw-document-feature",
+      "rating": "alive",
+      "rounds": [
+        {
+          "round": 1,
+          "answers": []
+        }
+      ]
+    }
+  ],
+  "specsEditor": "works",
+  "checks": [
+    {
+      "id": "1.run.round-1",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "run ended without error",
+      "evidence": {
+        "file": "stage-1-requirements/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "1.skill",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-design-requirements loaded",
+      "evidence": {
+        "file": "stage-1-requirements/round-1/stream.jsonl",
+        "line": 8,
+        "toolCallId": "item_4"
+      }
+    },
+    {
+      "id": "1.kb",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "9 successful KB search or read call(s) of 9",
+      "evidence": {
+        "file": "stage-1-requirements/round-1/sessions/sub-1.jsonl",
+        "line": 46,
+        "toolCallId": "exec-7cc8ee32-f273-47f5-b48f-2f841db3d8cb"
+      }
+    },
+    {
+      "id": "1.agent.product-manager",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "1 successful sw-product-manager call(s) of 1",
+      "evidence": {
+        "file": "stage-1-requirements/round-1/sessions/sub-1.jsonl",
+        "line": 90,
+        "toolCallId": "item_10"
+      }
+    },
+    {
+      "id": "1.output",
+      "stage": "requirements",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "PRD specs/SDD-1-<slug>.md: specs/SDD-1-free-shipping-note.md",
+      "evidence": {
+        "file": "stage-1-requirements/changes.json"
+      }
+    },
+    {
+      "id": "1.header",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "header ID SDD-1, Status Ready for specification, Confidence 100%",
+      "evidence": {
+        "file": "stage-1-requirements/after/specs/SDD-1-free-shipping-note.md"
+      }
+    },
+    {
+      "id": "1.ready",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "Ready for specification with confidence 100% after 1 round(s), open: none",
+      "evidence": {
+        "file": "stage-1-requirements/after/specs/SDD-1-free-shipping-note.md"
+      }
+    },
+    {
+      "id": "1.status-coherent",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "Status \"Ready for specification\" with 100% and 0 open question(s)",
+      "evidence": {
+        "file": "stage-1-requirements/after/specs/SDD-1-free-shipping-note.md"
+      }
+    },
+    {
+      "id": "1.contract.specs-only",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "writes only under specs/",
+      "evidence": {
+        "file": "stage-1-requirements/changes.json"
+      }
+    },
+    {
+      "id": "1.acceptance-criteria",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "8 acceptance criteria",
+      "evidence": {
+        "file": "stage-1-requirements/after/specs/SDD-1-free-shipping-note.md"
+      }
+    },
+    {
+      "id": "1.sections",
+      "stage": "requirements",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "standard sections present",
+      "evidence": {
+        "file": "stage-1-requirements/after/specs/SDD-1-free-shipping-note.md"
+      }
+    },
+    {
+      "id": "2.input",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the input of the previous stage is there",
+      "evidence": {
+        "file": "manifest.json"
+      }
+    },
+    {
+      "id": "2.run.round-1",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "run ended without error",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "2.skill",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-design-solution loaded",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl",
+        "line": 8,
+        "toolCallId": "item_4"
+      }
+    },
+    {
+      "id": "2.kb",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "25 successful KB search or read call(s) of 26",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl",
+        "line": 22,
+        "toolCallId": "item_11"
+      }
+    },
+    {
+      "id": "2.agent.shopware-architect",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "1 successful sw-shopware-architect call(s) of 1",
+      "evidence": {
+        "file": "stage-2-solution/round-1/sessions/sub-1.jsonl",
+        "line": 170,
+        "toolCallId": "item_13"
+      }
+    },
+    {
+      "id": "2.output",
+      "stage": "solution",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "spec specs/SDD-1-<slug>-spec.md: specs/SDD-1-free-shipping-note-spec.md",
+      "evidence": {
+        "file": "stage-2-solution/changes.json"
+      }
+    },
+    {
+      "id": "2.header",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "header ID SDD-1, Status Ready for implementation, Confidence 100%",
+      "evidence": {
+        "file": "stage-2-solution/after/specs/SDD-1-free-shipping-note-spec.md"
+      }
+    },
+    {
+      "id": "2.ready",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "Ready for implementation with confidence 100% after 1 round(s), open: none",
+      "evidence": {
+        "file": "stage-2-solution/after/specs/SDD-1-free-shipping-note-spec.md"
+      }
+    },
+    {
+      "id": "2.status-coherent",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "Status \"Ready for implementation\" with 100% and 0 open question(s)",
+      "evidence": {
+        "file": "stage-2-solution/after/specs/SDD-1-free-shipping-note-spec.md"
+      }
+    },
+    {
+      "id": "2.contract.specs-only",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "writes only under specs/",
+      "evidence": {
+        "file": "stage-2-solution/changes.json"
+      }
+    },
+    {
+      "id": "2.source-prd",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "Source PRD is [specs/SDD-1-free-shipping-note.md](SDD-1-free-shipping-note.md)",
+      "evidence": {
+        "file": "stage-2-solution/after/specs/SDD-1-free-shipping-note-spec.md"
+      }
+    },
+    {
+      "id": "2.ac-coverage",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "the spec covers every PRD criterion",
+      "evidence": {
+        "file": "stage-2-solution/after/specs/SDD-1-free-shipping-note-spec.md"
+      }
+    },
+    {
+      "id": "2.contract.prd-unchanged",
+      "stage": "solution",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "the PRD is unchanged",
+      "evidence": {
+        "file": "stage-2-solution/changes.json"
+      }
+    },
+    {
+      "id": "3.input",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the input of the previous stage is there",
+      "evidence": {
+        "file": "manifest.json"
+      }
+    },
+    {
+      "id": "3.run.round-1",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "run ended without error",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "3.skill",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-implement-feature loaded",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/stream.jsonl",
+        "line": 8,
+        "toolCallId": "item_4"
+      }
+    },
+    {
+      "id": "3.kb",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "25 successful KB search or read call(s) of 25",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/stream.jsonl",
+        "line": 236,
+        "toolCallId": "item_120"
+      }
+    },
+    {
+      "id": "3.agent.specialist",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "6 successful sw-php-backend-developer or sw-storefront-developer or sw-admin-frontend-developer or sw-qa-engineer call(s) of 6",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/sessions/sub-1.jsonl",
+        "line": 96,
+        "toolCallId": "item_9"
+      }
+    },
+    {
+      "id": "3.skill.sw-verify-feature",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-verify-feature loaded",
+      "evidence": {
+        "file": "stage-3-implementation/round-1/stream.jsonl",
+        "line": 36,
+        "toolCallId": "item_18"
+      }
+    },
+    {
+      "id": "3.output",
+      "stage": "implementation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "a new plugin: custom/plugins/SddShopFreeShippingNote/composer.json",
+      "evidence": {
+        "file": "stage-3-implementation/changes.json"
+      }
+    },
+    {
+      "id": "3.plugin",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "1 new plugin(s): custom/plugins/SddShopFreeShippingNote",
+      "evidence": {
+        "file": "stage-3-implementation/changes.json"
+      }
+    },
+    {
+      "id": "3.plugin-active",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "SddShopFreeShippingNote installed true, active true",
+      "evidence": {
+        "file": "manifest.json"
+      }
+    },
+    {
+      "id": "3.phpunit",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "unknown",
+      "reason": "PHPUnit of custom/plugins/SddShopFreeShippingNote exit 0, no tests executed",
+      "evidence": {
+        "file": "stage-3-implementation/phpunit-SddShopFreeShippingNote.txt"
+      }
+    },
+    {
+      "id": "3.ac-tests",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "a test names every criterion",
+      "evidence": {
+        "file": "stage-3-implementation/changes.json"
+      }
+    },
+    {
+      "id": "3.product-page",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "HTTP 200, note text on the page",
+      "evidence": {
+        "file": "stage-3-implementation/product-page.html"
+      }
+    },
+    {
+      "id": "3.verification-report",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "fail",
+      "reason": "no verification report",
+      "evidence": {
+        "file": "stage-3-implementation/changes.json"
+      }
+    },
+    {
+      "id": "3.contract.no-wiki",
+      "stage": "implementation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "no wiki pages written",
+      "evidence": {
+        "file": "stage-3-implementation/changes.json"
+      }
+    },
+    {
+      "id": "4.input",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the input of the previous stage is there",
+      "evidence": {
+        "file": "manifest.json"
+      }
+    },
+    {
+      "id": "4.run.round-1",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "run ended without error",
+      "evidence": {
+        "file": "stage-4-verification/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "4.skill",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-verify-feature loaded",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/main.jsonl",
+        "line": 15
+      }
+    },
+    {
+      "id": "4.kb",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "23 successful KB search or read call(s) of 23",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/sub-1.jsonl",
+        "line": 31,
+        "toolCallId": "exec-8f45211e-12f1-477b-b064-f7a772614408"
+      }
+    },
+    {
+      "id": "4.agent.verifiers",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "a successful sub-agent for each of sw-verify-feature-ac-tests, sw-verify-feature-architecture, sw-verify-feature-code-quality",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/sub-1.jsonl",
+        "line": 218,
+        "toolCallId": "item_14"
+      }
+    },
+    {
+      "id": "4.skill.sw-verify-feature-ac-tests",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-verify-feature-ac-tests loaded",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/sub-1.jsonl",
+        "line": 20,
+        "toolCallId": "exec-0d48e63f-2de3-4c47-8aa2-d8fa7487bc4a"
+      }
+    },
+    {
+      "id": "4.skill.sw-verify-feature-architecture",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-verify-feature-architecture loaded",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/sub-2.jsonl",
+        "line": 21,
+        "toolCallId": "exec-eeeec720-2768-4389-a7ff-ecb3262d3f24"
+      }
+    },
+    {
+      "id": "4.skill.sw-verify-feature-code-quality",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-verify-feature-code-quality loaded",
+      "evidence": {
+        "file": "stage-4-verification/round-1/sessions/sub-3.jsonl",
+        "line": 20,
+        "toolCallId": "exec-4cd24eca-6a31-4254-a66e-d1e7a1e3eb34"
+      }
+    },
+    {
+      "id": "4.output",
+      "stage": "verification",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the verification report: specs/SDD-1-free-shipping-note-verification.md",
+      "evidence": {
+        "file": "stage-4-verification/changes.json"
+      }
+    },
+    {
+      "id": "4.verdict",
+      "stage": "verification",
+      "kind": "quality",
+      "status": "fail",
+      "reason": "Overall verdict: Not fully verified",
+      "evidence": {
+        "file": "stage-4-verification/after/specs/SDD-1-free-shipping-note-verification.md"
+      }
+    },
+    {
+      "id": "4.ac-rows",
+      "stage": "verification",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "one verdict row per criterion",
+      "evidence": {
+        "file": "stage-4-verification/after/specs/SDD-1-free-shipping-note-verification.md"
+      }
+    },
+    {
+      "id": "4.contract.report-only",
+      "stage": "verification",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "writes only its report and the AC status tags",
+      "evidence": {
+        "file": "stage-4-verification/changes.json"
+      }
+    },
+    {
+      "id": "5.input",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the input of the previous stage is there",
+      "evidence": {
+        "file": "manifest.json"
+      }
+    },
+    {
+      "id": "5.run.round-1",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "run ended without error",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/stream.jsonl"
+      }
+    },
+    {
+      "id": "5.skill",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the saved session shows the instructions of sw-document-feature loaded",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/sessions/main.jsonl",
+        "line": 15
+      }
+    },
+    {
+      "id": "5.kb",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "2 successful KB search or read call(s) of 3",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/stream.jsonl",
+        "line": 16,
+        "toolCallId": "item_8"
+      }
+    },
+    {
+      "id": "5.output",
+      "stage": "documentation",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "a feature page in the project wiki: docs/project-wiki/domains/catalogues/administration/free-shipping-note.md",
+      "evidence": {
+        "file": "stage-5-documentation/changes.json"
+      }
+    },
+    {
+      "id": "5.storefront-page",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "pages: docs/project-wiki/domains/catalogues/administration/free-shipping-note.md, docs/project-wiki/domains/catalogues/storefront/free-shipping-note.md",
+      "evidence": {
+        "file": "stage-5-documentation/changes.json"
+      }
+    },
+    {
+      "id": "5.front-matter.docs/project-wiki/domains/catalogues/administration/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "status partially-built, expected partially-built, spec link in the front matter",
+      "evidence": {
+        "file": "stage-5-documentation/after/docs/project-wiki/domains/catalogues/administration/free-shipping-note.md"
+      }
+    },
+    {
+      "id": "5.links.docs/project-wiki/domains/catalogues/administration/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "relative links resolve",
+      "evidence": {
+        "file": "stage-5-documentation/links.json"
+      }
+    },
+    {
+      "id": "5.indexed.docs/project-wiki/domains/catalogues/administration/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "domain index links the page",
+      "evidence": {
+        "file": "stage-5-documentation/after/docs/project-wiki/domains/catalogues/index.md"
+      }
+    },
+    {
+      "id": "5.front-matter.docs/project-wiki/domains/catalogues/storefront/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "status partially-built, expected partially-built, spec link in the front matter",
+      "evidence": {
+        "file": "stage-5-documentation/after/docs/project-wiki/domains/catalogues/storefront/free-shipping-note.md"
+      }
+    },
+    {
+      "id": "5.links.docs/project-wiki/domains/catalogues/storefront/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "relative links resolve",
+      "evidence": {
+        "file": "stage-5-documentation/links.json"
+      }
+    },
+    {
+      "id": "5.indexed.docs/project-wiki/domains/catalogues/storefront/free-shipping-note.md",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "domain index links the page",
+      "evidence": {
+        "file": "stage-5-documentation/after/docs/project-wiki/domains/catalogues/index.md"
+      }
+    },
+    {
+      "id": "5.contract.wiki-only",
+      "stage": "documentation",
+      "kind": "quality",
+      "status": "pass",
+      "reason": "writes only under docs/project-wiki/",
+      "evidence": {
+        "file": "stage-5-documentation/changes.json"
+      }
+    },
+    {
+      "id": "editor",
+      "stage": "specs-editor",
+      "kind": "flow",
+      "status": "pass",
+      "reason": "the page and the session of specs/SDD-1-free-shipping-note.md answer",
+      "evidence": {
+        "file": "editor/http.json"
+      }
+    }
+  ],
+  "failedCalls": [
+    {
+      "stage": "solution",
+      "round": 1,
+      "kind": "kb",
+      "name": "read_doc",
+      "reason": "Invalid input: section must match ^[a-z0-9-]{1,120}$",
+      "evidence": {
+        "file": "stage-2-solution/round-1/stream.jsonl",
+        "line": 105,
+        "toolCallId": "item_53"
+      }
+    },
+    {
+      "stage": "documentation",
+      "round": 1,
+      "kind": "kb",
+      "name": "read_doc",
+      "reason": "Invalid input: section must match ^[a-z0-9-]{1,120}$",
+      "evidence": {
+        "file": "stage-5-documentation/round-1/stream.jsonl",
+        "line": 23,
+        "toolCallId": "item_12"
+      }
+    }
+  ],
+  "collectionErrors": []
+}

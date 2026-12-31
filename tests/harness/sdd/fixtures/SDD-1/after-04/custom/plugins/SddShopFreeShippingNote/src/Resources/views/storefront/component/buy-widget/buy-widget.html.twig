@@ -1,0 +1,13 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget.html.twig' %}
+
+{% block buy_widget_price %}
+    {{ parent() }}
+
+    {% if pageType is defined and pageType == 'product_detail' %}
+        {% set sddShopFreeShippingNote = sdd_shop_free_shipping_note() %}
+
+        {% if sddShopFreeShippingNote is not null %}
+            <p class="sdd-free-shipping-note">{{ sddShopFreeShippingNote }}</p>
+        {% endif %}
+    {% endif %}
+{% endblock %}

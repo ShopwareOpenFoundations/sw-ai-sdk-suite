@@ -1,0 +1,13 @@
+{
+  "name": "acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@shopware-ag/acceptance-test-suite": "^12.4.3",
+    "dotenv": "^18.0.10"
+  }
+}
